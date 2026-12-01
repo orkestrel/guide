@@ -1,4 +1,5 @@
 import { findDrift, Parity } from '@src/core'
+import { requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import {
 	createParityFixture,
@@ -381,9 +382,10 @@ describe('Parity', () => {
 			}),
 		).rows()[0]
 
-		expect(row).not.toBeUndefined()
-		if (row === undefined) return
-		expect(findDrift(row.guide, row.source).map((drift) => [drift.key, drift.category])).toEqual([
+		const target = requireValue(row, 'Expected parity row')
+		expect(
+			findDrift(target.guide, target.source).map((drift) => [drift.key, drift.category]),
+		).toEqual([
 			['function createWidget', 'summary'],
 			['function createWidget', 'example'],
 		])

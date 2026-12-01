@@ -13,7 +13,7 @@ describe('computeModuleKey', () => {
 		expect(computeModuleKey(['core', 'browser'])).toBe(computeModuleKey(['core', 'browser']))
 	})
 
-	it('does not collide between distinct module boundaries', () => {
+	it('separates distinct module boundaries into different keys', () => {
 		expect(computeModuleKey(['core', 'browser'])).not.toBe(computeModuleKey(['core/browser']))
 	})
 })

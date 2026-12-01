@@ -53,7 +53,7 @@ await new GuideCommand({
 		expect(report.input).toEqual([])
 	})
 
-	it('manifest lists at least one guide', () => {
+	it('lists at least one guide in the manifest', () => {
 		expect(rows.length).toBeGreaterThan(0)
 	})
 
@@ -111,57 +111,55 @@ await new GuideCommand({
 		expect(report.pitch).toEqual([])
 	})
 
-	for (const row of rows) {
-		describe(`${row.entry.concept}`, () => {
-			it('keeps the documented, direct, and barrel surfaces in parity', () => {
-				expect(report.surface.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
-
-			it('keeps behavioral interfaces and implementing classes in parity', () => {
-				expect(report.methods.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
-
-			// The equality gate: a `Summary` cell against its export's description paragraph, a
-			// titled fence against the `@example` of that title. `findDrift` owns the comparison
-			// and names both sides; converge the two sides through the native entry, never by
-			// weakening this assertion. `findDrift` pairs an example only where a title is
-			// present on both sides, so an untitled `@example` block is outside this case. Each
-			// collected line is the spec, the key, and each side's text or `absent` — the same
-			// worklist the native entry prints, so a failure here is read the way that command's
-			// output is. Select source authority with `--to guide`, or guide authority with
-			// `--to source`.
-			it('keeps every compared summary and example equal to its source', () => {
-				expect(report.drift.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
-
-			it('documents an example for every Surface function', () => {
-				expect(
-					report.examples.functions.filter((finding) => finding.spec === row.entry.spec),
-				).toEqual([])
-			})
-
-			it('documents an example for every method', () => {
-				expect(
-					report.examples.methods.filter((finding) => finding.spec === row.entry.spec),
-				).toEqual([])
-			})
-
-			it('imports only real exports in every ```ts fence', () => {
-				expect(report.imports.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
-
-			it('resolves every relative link', () => {
-				expect(report.links.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
-			it('links only to test files that exist', () => {
-				expect(report.tests.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
-
-			it('uses admitted fence languages', () => {
-				expect(report.fences.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
-			})
+	describe.for(rows)('$entry.concept', (row) => {
+		it('keeps the documented, direct, and barrel surfaces in parity', () => {
+			expect(report.surface.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
 		})
-	}
+
+		it('keeps behavioral interfaces and implementing classes in parity', () => {
+			expect(report.methods.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
+		})
+
+		// The equality gate: a `Summary` cell against its export's description paragraph, a
+		// titled fence against the `@example` of that title. `findDrift` owns the comparison
+		// and names both sides; converge the two sides through the native entry, never by
+		// weakening this assertion. `findDrift` pairs an example only where a title is
+		// present on both sides, so an untitled `@example` block is outside this case. Each
+		// collected line is the spec, the key, and each side's text or `absent` — the same
+		// worklist the native entry prints, so a failure here is read the way that command's
+		// output is. Select source authority with `--to guide`, or guide authority with
+		// `--to source`.
+		it('keeps every compared summary and example equal to its source', () => {
+			expect(report.drift.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
+		})
+
+		it('documents an example for every Surface function', () => {
+			expect(
+				report.examples.functions.filter((finding) => finding.spec === row.entry.spec),
+			).toEqual([])
+		})
+
+		it('documents an example for every method', () => {
+			expect(report.examples.methods.filter((finding) => finding.spec === row.entry.spec)).toEqual(
+				[],
+			)
+		})
+
+		it('imports only real exports in every ```ts fence', () => {
+			expect(report.imports.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
+		})
+
+		it('resolves every relative link', () => {
+			expect(report.links.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
+		})
+		it('links only to test files that exist', () => {
+			expect(report.tests.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
+		})
+
+		it('uses admitted fence languages', () => {
+			expect(report.fences.filter((finding) => finding.spec === row.entry.spec)).toEqual([])
+		})
+	})
 
 	// The executed half. Every preceding check reads a name — from markdown text or
 	// from reflected source — and a name that resolves proves nothing about the

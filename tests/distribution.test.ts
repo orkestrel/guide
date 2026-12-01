@@ -3,16 +3,15 @@ import { buildDistributionCases, createDistributionSuite } from './setupDistribu
 import { readGuideDistributionErrors } from './setupServer.js'
 
 const suite = createDistributionSuite()
-beforeAll(() => suite.start())
-afterAll(() => suite.destroy())
 
 describe('packed package', () => {
-	for (const entry of buildDistributionCases(suite)) {
-		it(`${entry.label}`, async (context) => {
-			const observation = await entry.observe(context)
-			expect(observation.actual).toStrictEqual(observation.expected)
-		})
-	}
+	beforeAll(() => suite.start())
+	afterAll(() => suite.destroy())
+
+	it.for(buildDistributionCases(suite))('satisfies `$label`', async (entry, context) => {
+		const observation = await entry.observe(context)
+		expect(observation.actual).toStrictEqual(observation.expected)
+	})
 
 	it('publishes no browser face this proof cannot drive [requires the registry]', (context) => {
 		expect(

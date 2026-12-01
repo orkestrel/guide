@@ -1,9 +1,25 @@
+import type { DistributionStage } from './setupDistribution.js'
 import { createScratch } from '@orkestrel/test/server'
 import { readdirSync, readFileSync, utimesSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { GUIDE_ROOT, readGuideBuild, runNativeGuide } from './setupServer.js'
+import {
+	ChangingResult,
+	cloneMatrixCaseWithObserved,
+	collectGuideMatrixCases,
+	collectParityLifecycleCases,
+	collectParityRewriteCases,
+	createParityScenarioContext,
+	GUIDE_ROOT,
+	readGuideBuild,
+	readGuideDistributionErrors,
+	readParsedSummaries,
+	ResultModule,
+	runNativeGuide,
+	runParityLifecycleCase,
+	runParityRewriteCase,
+} from './setupServer.js'
 
 // Proves the server setup helpers the server project relies on: the workspace root and the
 // isolated native carrier. A carrier source that exits before the command runs reads the
@@ -128,5 +144,79 @@ process.exit(7)
 		expect(
 			readdirSync(join(GUIDE_ROOT, 'tests')).filter((name) => name.startsWith('.guide-command-')),
 		).toEqual([])
+	})
+})
+
+describe('distribution and runner fixture helpers', () => {
+	it('refuses a distribution stage whose root entry lacks import or require targets', () => {
+		const emptyStage: DistributionStage = {
+			consumer: '/tmp/consumer',
+			installed: '/tmp/installed',
+			archives: [],
+			entries: [],
+			subpaths: [],
+			undeclared: [],
+			excluded: [],
+			targets: [],
+		}
+		expect(() => readGuideDistributionErrors(emptyStage)).toThrow(
+			'The installed root entry answers no import and require target',
+		)
+	})
+
+	it('models changing test-module states across reads', () => {
+		const mod = new ResultModule('passed')
+		expect(mod.state()).toBe('passed')
+
+		const result = new ChangingResult()
+		expect(result.testModules.map((entry) => entry.state())).toEqual(['failed'])
+		expect(result.testModules).toEqual([])
+		expect(result.unhandledErrors).toEqual([])
+		expect(result.reads).toBe(2)
+	})
+
+	it('parses JSDoc summaries independently from exported declarations', () => {
+		const source = [
+			'/**',
+			' * Opens a widget.',
+			' * @param id - The id',
+			' */',
+			'export function openWidget(id: string): void {}',
+			'',
+		].join('\n')
+
+		expect(readParsedSummaries(source)).toEqual(new Map([['openWidget', 'Opens a widget.']]))
+	})
+})
+
+describe('matrix verification helpers', () => {
+	it('runs single lifecycle and rewrite cases and collects distinct matrix cases', () => {
+		const lifecycle = runParityLifecycleCase('drifted', 'document', 'both')
+		expect(lifecycle.observed).toEqual({
+			to: 'aligned',
+			outcome: 'aligned',
+			change: 'present',
+		})
+
+		const rewrite = runParityRewriteCase({
+			direction: 'guide',
+			category: 'summary',
+			guideSide: 'present',
+			sourceSide: 'present',
+		})
+		expect(rewrite.observed).toEqual({ outcome: 'rewritten', change: 'present' })
+
+		expect(collectParityLifecycleCases()).toHaveLength(18)
+		expect(collectParityRewriteCases()).toHaveLength(10)
+		expect(collectGuideMatrixCases()).toHaveLength(28)
+
+		const mutated = cloneMatrixCaseWithObserved(lifecycle, 'change', 'none')
+		expect(mutated.observed.change).toBe('none')
+		expect(lifecycle.observed.change).toBe('present')
+	})
+
+	it('creates a ParityScenarioContext seeded with drifted inventory files', () => {
+		const context = createParityScenarioContext('both')
+		expect(Object.keys(context.files)).toContain('src/core/factories.ts')
 	})
 })

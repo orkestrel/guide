@@ -614,15 +614,13 @@ describe('SourceLine projections', () => {
 			'/** unterminated',
 		]
 
-		for (const source of sources) {
-			for (const line of extractSourceLines(source)) {
-				expect(line.code.length).toBe(line.source.length)
-				if (line.jsdoc === undefined) continue
-				expect(line.jsdoc.length).toBe(line.source.length)
-				expect(Array.from(line.jsdoc.matchAll(/\/\*\*/g), (match) => match.index)).toEqual(
-					Array.from(line.source.matchAll(/\/\*\*/g), (match) => match.index),
-				)
-			}
+		const lines = sources.flatMap(extractSourceLines)
+		for (const line of lines) expect(line.code.length).toBe(line.source.length)
+		for (const line of lines.filter((entry) => entry.jsdoc !== undefined)) {
+			expect(line.jsdoc?.length).toBe(line.source.length)
+			expect(Array.from(line.jsdoc?.matchAll(/\/\*\*/g) ?? [], (match) => match.index)).toEqual(
+				Array.from(line.source.matchAll(/\/\*\*/g), (match) => match.index),
+			)
 		}
 	})
 })
@@ -1065,7 +1063,7 @@ describe('findUnexampled', () => {
 		expect(findUnexampled(['walk'], ["import { walk } from 'x'"], [])).toEqual([])
 	})
 
-	it("does not match a name that is only a substring of a longer identifier ('walk' vs 'walkNodes')", () => {
+	it("skips a name that is only a substring of a longer identifier ('walk' vs 'walkNodes')", () => {
 		expect(findUnexampled(['walk'], ['walkNodes()'], [])).toEqual(['walk'])
 	})
 
@@ -1303,7 +1301,7 @@ describe('selectSectionBlocks', () => {
 })
 
 describe('successor lexical and reflection boundaries', () => {
-	it('extractExports carries every hostile lexical transition to direct reflection', () => {
+	it('`extractExports` carries every hostile lexical transition to direct reflection', () => {
 		for (const source of [
 			'const ratio = count++ / total /* open\nexport const ghost = true\n*/\nexport const visible = true',
 			'const ratio = count-- / total /* open\nexport const ghost = true\n*/\nexport const visible = true',
@@ -1316,7 +1314,7 @@ describe('successor lexical and reflection boundaries', () => {
 		}
 	})
 
-	it('extractExports excludes comments after ordinary and private literal Unicode identifiers', () => {
+	it('`extractExports` excludes comments after ordinary and private literal Unicode identifiers', () => {
 		const sources = [
 			'const ratio = object.\u03c0 / 2 /* open\nexport const ghost = true\n*/\nexport const visible = true',
 			'class Counter {\n\t#\u03c0 = 1\n\tratio(): number { return this.#\u03c0 / 2 /* open\nexport const ghost = true\n*/ }\n}\nexport const visible = true',
@@ -1326,7 +1324,7 @@ describe('successor lexical and reflection boundaries', () => {
 		)
 	})
 
-	it('extractExports preserves declarations after empty and elided for-of bindings', () => {
+	it('`extractExports` preserves declarations after empty and elided for-of bindings', () => {
 		const sources = [
 			'for (const {} of /[/*]/ as unknown as readonly object[]) {}\nexport const visible = true',
 			'for (const [] of /[/*]/ as unknown as readonly unknown[][]) {}\nexport const visible = true',
@@ -1352,7 +1350,7 @@ describe('successor lexical and reflection boundaries', () => {
 		])
 	})
 
-	it('extractDeclaration ignores commented declarations and commented closes', () => {
+	it('`extractDeclaration` ignores commented declarations and commented closes', () => {
 		const source = [
 			'/*',
 			'export interface Ghost {',
@@ -1374,13 +1372,13 @@ describe('successor lexical and reflection boundaries', () => {
 		])
 	})
 
-	it('extractMemberMethods excludes commented candidates', () => {
+	it('`extractMemberMethods` excludes commented candidates', () => {
 		expect(extractMemberMethods(['\t/*', '\tghost(): void', '\t*/', '\tvisible(): void'])).toEqual([
 			{ name: 'visible' },
 		])
 	})
 
-	it('extractExampleMethods keeps raw JSDoc evidence but rejects commented candidates', () => {
+	it('`extractExampleMethods` keeps raw JSDoc evidence but rejects commented candidates', () => {
 		const lines = [
 			'\t/** @example */',
 			'\tvisible(): void',
@@ -2575,7 +2573,7 @@ describe('extractExamples', () => {
 		expect(extractExamples(source).map((example) => example.name)).toEqual(['walk'])
 	})
 
-	it('handles a single-line JSDoc comment', () => {
+	it('extracts a single-line JSDoc comment', () => {
 		const source = '/** @example */\nexport function walk() {}\n'
 		expect(extractExamples(source).map((example) => example.name)).toEqual(['walk'])
 	})
@@ -2807,7 +2805,7 @@ describe('extractExampleMethods', () => {
 		expect(extractExampleMethods(lines).map((example) => example.name)).toEqual(['alpha', 'zeta'])
 	})
 
-	it('handles a single-line JSDoc comment on an interface member', () => {
+	it('extracts a single-line JSDoc comment on an interface member', () => {
 		expect(
 			extractExampleMethods(['\t/** @example */', '\twalk(): void']).map((example) => example.name),
 		).toEqual(['walk'])

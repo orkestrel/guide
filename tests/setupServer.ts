@@ -1,5 +1,9 @@
 import type { SpawnSyncReturns } from 'node:child_process'
+import type { MatrixCase, MatrixValue, StateScenario } from '@orkestrel/test'
 import type { DistributionStage } from './setupDistribution.js'
+import { Parity } from '@src/core'
+import { filterMatrixDistinct } from '@orkestrel/test'
+import { createParityFixture, PARITY_FACTORIES, PARITY_GUIDE, PARITY_SPEC } from './setup.js'
 import { parseSync } from 'vite'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -585,3 +589,350 @@ export class ResultModule {
 		return this.#status
 	}
 }
+
+/** Lists every surface modeled in the guide parity decision matrix. */
+export const GUIDE_MATRIX_SURFACES = Object.freeze(['parityLifecycle', 'parityRewrite'] as const)
+
+/** Lists every `Parity` convergence state modeled in the matrix. */
+export const PARITY_LIFECYCLE_STATES = Object.freeze(['drifted', 'aligned'] as const)
+
+/** Names a `Parity` convergence state in the matrix proof. */
+export type ParityLifecycleState = (typeof PARITY_LIFECYCLE_STATES)[number]
+
+/** Lists every `Parity` operation modeled as a matrix event. */
+export const PARITY_LIFECYCLE_EVENTS = Object.freeze(['document', 'annotate', 'inspect'] as const)
+
+/** Names a `Parity` matrix event. */
+export type ParityLifecycleEvent = (typeof PARITY_LIFECYCLE_EVENTS)[number]
+
+/** Lists every authority arrangement modeled in the convergence table. */
+export const PARITY_LIFECYCLE_AUTHORITIES = Object.freeze([
+	'both',
+	'sourceOnly',
+	'guideOnly',
+] as const)
+
+/** Names an authority arrangement in the convergence table. */
+export type ParityLifecycleAuthority = (typeof PARITY_LIFECYCLE_AUTHORITIES)[number]
+
+/** Lists every rewrite target direction modeled in the rewrite table. */
+export const PARITY_REWRITE_DIRECTIONS = Object.freeze(['guide', 'source'] as const)
+
+/** Lists every drift category modeled in the rewrite table. */
+export const PARITY_REWRITE_CATEGORIES = Object.freeze(['summary', 'signature', 'example'] as const)
+
+/** Lists every side-presence state modeled in the rewrite table. */
+export const PARITY_SIDE_PRESENCE = Object.freeze(['present', 'absent'] as const)
+
+/** Maps domain concepts mentioned in `why` prose to the condition columns that must ground them. */
+export const GUIDE_SPOKEN_RULES: ReadonlyArray<
+	readonly [pattern: RegExp, fields: readonly string[]]
+> = Object.freeze([
+	[/\baligned\b|\bdrifted\b/iu, ['from']],
+	[/\binspect\b|\bdocument\b|\bannotate\b/iu, ['event', 'direction']],
+	[
+		/\bsource authority is absent\b|\bguide authority is absent\b/iu,
+		['authority', 'guideSide', 'sourceSide'],
+	],
+	[/\bsignature\b/iu, ['category']],
+	[/\bexample\b/iu, ['category']],
+])
+
+function buildLifecycleFixture(
+	fromState: ParityLifecycleState,
+	authority: ParityLifecycleAuthority,
+): Record<string, string> {
+	if (fromState === 'aligned') {
+		return {
+			[PARITY_SPEC]: PARITY_GUIDE,
+			'src/core/factories.ts': PARITY_FACTORIES,
+		}
+	}
+	if (authority === 'both') {
+		return {
+			[PARITY_SPEC]: PARITY_GUIDE.replace('Creates a widget.', 'Creates a drifted widget.'),
+			'src/core/factories.ts': PARITY_FACTORIES,
+		}
+	}
+	if (authority === 'sourceOnly') {
+		return {
+			[PARITY_SPEC]: PARITY_GUIDE.replace('Creates a widget.', ''),
+			'src/core/factories.ts': PARITY_FACTORIES,
+		}
+	}
+	return {
+		[PARITY_SPEC]: PARITY_GUIDE,
+		'src/core/factories.ts': [
+			'/**',
+			' * @example Create a widget',
+			' * ```ts',
+			" * import { createWidget } from '@scope/widget'",
+			' * createWidget()',
+			' * ```',
+			' */',
+			'export function createWidget(): void {}',
+			'',
+		].join('\n'),
+	}
+}
+
+/** Runs one real `Parity` convergence scenario and records its observed outcome. */
+export function runParityLifecycleCase(
+	fromState: ParityLifecycleState,
+	event: ParityLifecycleEvent,
+	authority: ParityLifecycleAuthority,
+): MatrixCase {
+	const files = buildLifecycleFixture(fromState, authority)
+	const parity = new Parity(createParityFixture({ files }))
+
+	if (event === 'inspect') {
+		const drift = parity.inspect().drift
+		return {
+			label: `${fromState}/${event}/${authority}`,
+			subject: { surface: 'parityLifecycle', from: fromState, event, authority },
+			observed: {
+				to: drift.length === 0 ? 'aligned' : 'drifted',
+				outcome: drift.length === 0 ? 'aligned' : 'unchanged',
+				change: 'none',
+			},
+		}
+	}
+
+	const result = event === 'document' ? parity.document() : parity.annotate()
+	const updated: Record<string, string> = { ...files }
+	for (const change of result.changes) updated[change.path] = change.content
+	const after = new Parity(createParityFixture({ files: updated })).inspect().drift
+
+	return {
+		label: `${fromState}/${event}/${authority}`,
+		subject: { surface: 'parityLifecycle', from: fromState, event, authority },
+		observed: {
+			to: after.length === 0 ? 'aligned' : 'drifted',
+			outcome: result.findings.length > 0 ? 'refused' : 'aligned',
+			change: result.changes.length > 0 ? 'present' : 'none',
+		},
+	}
+}
+
+/** Exercises every `(from, event, authority)` triple on real `Parity` instances. */
+export function collectParityLifecycleCases(): readonly MatrixCase[] {
+	return PARITY_LIFECYCLE_STATES.flatMap((fromState) =>
+		PARITY_LIFECYCLE_EVENTS.flatMap((event) =>
+			PARITY_LIFECYCLE_AUTHORITIES.map((authority) =>
+				runParityLifecycleCase(fromState, event, authority),
+			),
+		),
+	)
+}
+
+/** Runs one real `Parity` rewrite-rule scenario and records its observed outcome. */
+export function runParityRewriteCase(options: {
+	readonly direction: 'guide' | 'source'
+	readonly category: 'summary' | 'signature' | 'example'
+	readonly guideSide: 'present' | 'absent'
+	readonly sourceSide: 'present' | 'absent'
+}): MatrixCase {
+	const fixtureFiles: Record<string, string> = {}
+	const declarations: Record<string, string> = {}
+
+	if (options.category === 'summary') {
+		fixtureFiles[PARITY_SPEC] =
+			options.guideSide === 'present'
+				? PARITY_GUIDE.replace('Creates a widget.', 'Creates another widget.')
+				: PARITY_GUIDE.replace('Creates a widget.', '')
+		fixtureFiles['src/core/factories.ts'] =
+			options.sourceSide === 'present'
+				? PARITY_FACTORIES
+				: 'export function createWidget(): void {}\n'
+	} else if (options.category === 'signature') {
+		fixtureFiles[PARITY_SPEC] = PARITY_GUIDE
+		fixtureFiles['src/core/factories.ts'] = PARITY_FACTORIES
+		declarations['src/core/factories.d.ts'] =
+			'export declare function createWidget(label: string): void;\n'
+	} else {
+		fixtureFiles[PARITY_SPEC] = PARITY_GUIDE.replace('createWidget()', 'buildWidget()')
+		fixtureFiles['src/core/factories.ts'] = PARITY_FACTORIES
+	}
+
+	const parity = new Parity({
+		...createParityFixture({ files: fixtureFiles }),
+		...(options.category === 'signature' ? { declarations } : {}),
+	})
+	const result = options.direction === 'guide' ? parity.document() : parity.annotate()
+	return {
+		label: `rewrite/${options.direction}/${options.category}/${options.guideSide}/${options.sourceSide}`,
+		subject: {
+			surface: 'parityRewrite',
+			direction: options.direction,
+			category: options.category,
+			guideSide: options.guideSide,
+			sourceSide: options.sourceSide,
+		},
+		observed: {
+			outcome: result.findings.length > 0 ? 'refused' : 'rewritten',
+			change: result.changes.length > 0 ? 'present' : 'none',
+		},
+	}
+}
+
+/** Exercises every reachable rewrite-rule combination on real `Parity` instances. */
+export function collectParityRewriteCases(): readonly MatrixCase[] {
+	const summaryCases: ReadonlyArray<{
+		readonly direction: 'guide' | 'source'
+		readonly category: 'summary'
+		readonly guideSide: 'present' | 'absent'
+		readonly sourceSide: 'present' | 'absent'
+	}> = [
+		{ direction: 'guide', category: 'summary', guideSide: 'present', sourceSide: 'present' },
+		{ direction: 'guide', category: 'summary', guideSide: 'absent', sourceSide: 'present' },
+		{ direction: 'guide', category: 'summary', guideSide: 'present', sourceSide: 'absent' },
+		{ direction: 'source', category: 'summary', guideSide: 'present', sourceSide: 'present' },
+		{ direction: 'source', category: 'summary', guideSide: 'present', sourceSide: 'absent' },
+		{ direction: 'source', category: 'summary', guideSide: 'absent', sourceSide: 'present' },
+	]
+	const signatureCases: ReadonlyArray<{
+		readonly direction: 'guide' | 'source'
+		readonly category: 'signature'
+		readonly guideSide: 'present'
+		readonly sourceSide: 'present'
+	}> = [
+		{ direction: 'guide', category: 'signature', guideSide: 'present', sourceSide: 'present' },
+		{ direction: 'source', category: 'signature', guideSide: 'present', sourceSide: 'present' },
+	]
+	const exampleCases: ReadonlyArray<{
+		readonly direction: 'guide' | 'source'
+		readonly category: 'example'
+		readonly guideSide: 'present'
+		readonly sourceSide: 'present'
+	}> = [
+		{ direction: 'guide', category: 'example', guideSide: 'present', sourceSide: 'present' },
+		{ direction: 'source', category: 'example', guideSide: 'present', sourceSide: 'present' },
+	]
+	return [...summaryCases, ...signatureCases, ...exampleCases].map(runParityRewriteCase)
+}
+
+/** Collects deduplicated `MatrixCase` records across both guide parity surfaces. */
+export function collectGuideMatrixCases(): readonly MatrixCase[] {
+	return filterMatrixDistinct([...collectParityLifecycleCases(), ...collectParityRewriteCases()])
+}
+
+/** Clones a `MatrixCase` with one observed outcome value overwritten for negative-control testing. */
+export function cloneMatrixCaseWithObserved(
+	entry: MatrixCase,
+	key: string,
+	value: MatrixValue,
+): MatrixCase {
+	return {
+		...entry,
+		observed: { ...entry.observed, [key]: value },
+	}
+}
+
+/** Holds mutable inventory state for sequential `Parity` `StateScenario` transitions. */
+export interface ParityScenarioContext {
+	readonly files: Record<string, string>
+}
+
+/** Builds a fresh `ParityScenarioContext` for `executeScenarios`. */
+export function createParityScenarioContext(
+	authority: ParityLifecycleAuthority = 'both',
+): ParityScenarioContext {
+	return { files: buildLifecycleFixture('drifted', authority) }
+}
+
+function arrangeParityScenario(context: ParityScenarioContext, state: ParityLifecycleState): void {
+	if (state === 'aligned') {
+		context.files[PARITY_SPEC] = PARITY_GUIDE
+		context.files['src/core/factories.ts'] = PARITY_FACTORIES
+	}
+}
+
+function actParityScenario(context: ParityScenarioContext, event: ParityLifecycleEvent): void {
+	if (event === 'inspect') return
+	const parity = new Parity(createParityFixture({ files: context.files }))
+	const result = event === 'document' ? parity.document() : parity.annotate()
+	for (const change of result.changes) context.files[change.path] = change.content
+}
+
+function assertParityScenario(
+	context: ParityScenarioContext,
+	expected: ParityLifecycleState,
+): void {
+	const parity = new Parity(createParityFixture({ files: context.files }))
+	const actual: ParityLifecycleState = parity.inspect().drift.length === 0 ? 'aligned' : 'drifted'
+	if (actual !== expected) {
+		throw new Error(`Expected Parity state ${expected} but observed ${actual}`)
+	}
+}
+
+/** Lists sequential statechart scenarios verifying representative `Parity` convergence paths. */
+export const GUIDE_PARITY_SCENARIOS: ReadonlyArray<
+	StateScenario<ParityLifecycleState, ParityLifecycleEvent, ParityScenarioContext>
+> = Object.freeze([
+	{
+		transition: {
+			name: 'drifted (both) -> document -> aligned',
+			from: 'drifted',
+			event: 'document',
+			to: 'aligned',
+		},
+		arrange: arrangeParityScenario,
+		act: actParityScenario,
+		assert: assertParityScenario,
+	},
+	{
+		transition: {
+			name: 'drifted (both) -> annotate -> aligned',
+			from: 'drifted',
+			event: 'annotate',
+			to: 'aligned',
+		},
+		arrange: arrangeParityScenario,
+		act: actParityScenario,
+		assert: assertParityScenario,
+	},
+	{
+		transition: {
+			name: 'drifted (both) -> inspect -> drifted',
+			from: 'drifted',
+			event: 'inspect',
+			to: 'drifted',
+		},
+		arrange: arrangeParityScenario,
+		act: actParityScenario,
+		assert: assertParityScenario,
+	},
+	{
+		transition: {
+			name: 'aligned -> document -> aligned',
+			from: 'aligned',
+			event: 'document',
+			to: 'aligned',
+		},
+		arrange: arrangeParityScenario,
+		act: actParityScenario,
+		assert: assertParityScenario,
+	},
+	{
+		transition: {
+			name: 'aligned -> annotate -> aligned',
+			from: 'aligned',
+			event: 'annotate',
+			to: 'aligned',
+		},
+		arrange: arrangeParityScenario,
+		act: actParityScenario,
+		assert: assertParityScenario,
+	},
+	{
+		transition: {
+			name: 'aligned -> inspect -> aligned',
+			from: 'aligned',
+			event: 'inspect',
+			to: 'aligned',
+		},
+		arrange: arrangeParityScenario,
+		act: actParityScenario,
+		assert: assertParityScenario,
+	},
+])

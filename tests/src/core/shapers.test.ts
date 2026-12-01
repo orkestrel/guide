@@ -38,7 +38,7 @@ describe('surfaceSymbolShape', () => {
 		expect(contract.is({ name: 'Widget', keyword: 'enum' })).toBe(false)
 	})
 
-	it('schema: closed object with a name string and a keyword literal enum', () => {
+	it('`schema` defines a closed object with a name string and a keyword literal enum', () => {
 		expect(contract.schema.type).toBe('object')
 		expect(contract.schema.required).toEqual(['name', 'keyword'])
 		expect(contract.schema.additionalProperties).toBe(false)
@@ -55,13 +55,13 @@ describe('surfaceSymbolShape', () => {
 		expect(contract.is({ name: 'Widget', keyword: 'enum' })).toBe(false)
 	})
 
-	it('generate: round-trips through is and parse', () => {
+	it('`generate` round-trips through is and parse', () => {
 		const value = contract.generate(seededRandom(TEST_SEED))
 		expect(contract.is(value)).toBe(true)
 		expect(contract.parse(value)).toEqual(value)
 	})
 
-	it('generate: is deterministic per seed', () => {
+	it('`generate` produces deterministic output per seed', () => {
 		const a = contract.generate(seededRandom(TEST_SEED))
 		const b = contract.generate(seededRandom(TEST_SEED))
 		const c = contract.generate(seededRandom(TEST_SEED + 1))
@@ -69,7 +69,7 @@ describe('surfaceSymbolShape', () => {
 		expect(a).not.toEqual(c)
 	})
 
-	it('parse: rejects an invalid value', () => {
+	it('`parse` rejects an invalid value', () => {
 		expect(contract.parse({ name: 'Widget' })).toBeUndefined()
 	})
 })
@@ -85,7 +85,7 @@ describe('methodGroupShape', () => {
 		expect(contract.is({ interface: 'WidgetInterface', methods: 'inspect' })).toBe(false)
 	})
 
-	it('schema: closed object with an interface string and a methods entry array', () => {
+	it('`schema` defines a closed object with an interface string and a methods entry array', () => {
 		expect(contract.schema.type).toBe('object')
 		expect(contract.schema.required).toEqual(['interface', 'methods'])
 		expect(contract.schema.additionalProperties).toBe(false)
@@ -93,7 +93,7 @@ describe('methodGroupShape', () => {
 		expect(contract.schema.properties?.methods?.type).toBe('array')
 	})
 
-	it('generate: round-trips through is and parse, deterministically', () => {
+	it('`generate` round-trips through is and parse, deterministically', () => {
 		const a = contract.generate(seededRandom(TEST_SEED))
 		const b = contract.generate(seededRandom(TEST_SEED))
 		expect(contract.is(a)).toBe(true)
@@ -101,7 +101,7 @@ describe('methodGroupShape', () => {
 		expect(a).toEqual(b)
 	})
 
-	it('parse: rejects a missing required field', () => {
+	it('`parse` rejects a missing required field', () => {
 		expect(contract.parse({ interface: 'WidgetInterface' })).toBeUndefined()
 	})
 })
@@ -130,7 +130,7 @@ describe('manifestEntryShape', () => {
 		expect(contract.is({ concept: 'X', spec: 'x.md', source: 1, tests: 't' })).toBe(false)
 	})
 
-	it('schema: closed object with a union-typed source', () => {
+	it('`schema` defines a closed object with a union-typed source', () => {
 		expect(contract.schema.type).toBe('object')
 		expect(contract.schema.required).toEqual(['concept', 'spec', 'source', 'tests'])
 		expect(contract.schema.additionalProperties).toBe(false)
@@ -139,7 +139,7 @@ describe('manifestEntryShape', () => {
 		).toBeDefined()
 	})
 
-	it('generate: the GuideModule union produces either a string or an array, and is() holds either way', () => {
+	it('`generate` produces either a string or an array for GuideModule and satisfies is()', () => {
 		const observations = Array.from({ length: 50 }, (_, index) => {
 			const value = contract.generate(seededRandom(TEST_SEED + index))
 			expect(contract.is(value)).toBe(true)
@@ -149,18 +149,18 @@ describe('manifestEntryShape', () => {
 		expect(observations.some((value) => value.string || value.array)).toBe(true)
 	})
 
-	it('generate: is deterministic per seed', () => {
+	it('`generate` produces deterministic output per seed', () => {
 		const a = contract.generate(seededRandom(TEST_SEED))
 		const b = contract.generate(seededRandom(TEST_SEED))
 		expect(a).toEqual(b)
 	})
 
-	it('parse: valid value round-trips to a structurally-equal rebuilt value', () => {
+	it('`parse` round-trips a valid value to a structurally-equal rebuilt value', () => {
 		const input = { concept: 'X', spec: 'x.md', source: 'src/core', tests: 'tests/src/core' }
 		expect(contract.parse(input)).toEqual(input)
 	})
 
-	it('parse: rejects an invalid value', () => {
+	it('`parse` rejects an invalid value', () => {
 		expect(contract.parse({ concept: 1 })).toBeUndefined()
 	})
 })
@@ -177,12 +177,12 @@ describe('methodEntryShape', () => {
 		expect(contract.is({ name: 'render', summary: 1 })).toBe(false)
 	})
 
-	it('schema: requires the name alone', () => {
+	it('`schema` requires the name alone', () => {
 		expect(contract.schema.required).toEqual(['name'])
 		expect(contract.schema.additionalProperties).toBe(false)
 	})
 
-	it('generate: round-trips through is and parse, deterministically', () => {
+	it('`generate` round-trips through is and parse, deterministically', () => {
 		const a = contract.generate(seededRandom(TEST_SEED))
 		const b = contract.generate(seededRandom(TEST_SEED))
 		expect(contract.is(a)).toBe(true)
@@ -190,7 +190,7 @@ describe('methodEntryShape', () => {
 		expect(a).toEqual(b)
 	})
 
-	it('parse: rejects a missing required field', () => {
+	it('`parse` rejects a missing required field', () => {
 		expect(contract.parse({ summary: 'Renders the widget.' })).toBeUndefined()
 	})
 })
@@ -214,12 +214,12 @@ describe('sourceExampleShape', () => {
 		expect(contract.is({ name: 'render' })).toBe(false)
 	})
 
-	it('schema: requires the name and the code', () => {
+	it('`schema` requires the name and the code', () => {
 		expect(contract.schema.required).toEqual(['name', 'code'])
 		expect(contract.schema.additionalProperties).toBe(false)
 	})
 
-	it('generate: round-trips through is and parse, deterministically', () => {
+	it('`generate` round-trips through is and parse, deterministically', () => {
 		const a = contract.generate(seededRandom(TEST_SEED))
 		const b = contract.generate(seededRandom(TEST_SEED))
 		expect(contract.is(a)).toBe(true)
@@ -249,12 +249,12 @@ describe('driftShape', () => {
 		expect(contract.is({ guide: 'A widget.' })).toBe(false)
 	})
 
-	it('schema: requires the key and category', () => {
+	it('`schema` requires the key and category', () => {
 		expect(contract.schema.required).toEqual(['key', 'category'])
 		expect(contract.schema.additionalProperties).toBe(false)
 	})
 
-	it('generate: round-trips through is and parse, deterministically', () => {
+	it('`generate` round-trips through is and parse, deterministically', () => {
 		const a = contract.generate(seededRandom(TEST_SEED))
 		const b = contract.generate(seededRandom(TEST_SEED))
 		expect(contract.is(a)).toBe(true)

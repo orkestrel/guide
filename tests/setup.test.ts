@@ -6,9 +6,14 @@ import { Source } from '@src/core'
 import {
 	TEST_SEED,
 	buildStoreSource,
+	createParityFixture,
+	extractBlocks,
+	extractSummary,
+	PARITY_SPEC,
 	readStoreReadings,
-	requireText,
+	readTextSummaries,
 	requireTable,
+	requireText,
 } from './setup.js'
 
 // Proves the host-independent setup helpers every project relies on. `setup.ts` is
@@ -30,6 +35,22 @@ describe('TEST_SEED', () => {
 		const own = seededRandom(TEST_SEED)
 		const neighbor = seededRandom(TEST_SEED + 1)
 		expect(own()).not.toBe(neighbor())
+	})
+})
+
+describe('createParityFixture', () => {
+	it('builds a complete agreeing parity fixture and applies file and pitch overrides', () => {
+		const base = createParityFixture()
+		expect(base.files[PARITY_SPEC]).toBeDefined()
+		expect(base.pitch).toEqual({ readme: 'README.md', spec: PARITY_SPEC })
+
+		const overridden = createParityFixture({
+			files: { [PARITY_SPEC]: undefined, 'extra.md': '# Extra\n' },
+			pitch: false,
+		})
+		expect(overridden.files[PARITY_SPEC]).toBeUndefined()
+		expect(overridden.files['extra.md']).toBe('# Extra\n')
+		expect(overridden.pitch).toBeUndefined()
 	})
 })
 
@@ -111,5 +132,27 @@ describe('readStoreReadings', () => {
 		const readings = readStoreReadings(new Source({ files, module: 'module' }))
 		expect(readings.member).toEqual(['close'])
 		expect(readings.store).toEqual(['close', 'read'])
+	})
+})
+
+describe('JSDoc extraction helpers', () => {
+	it('reads exported summaries, extracts JSDoc blocks, and unwraps summaries before tags', () => {
+		const source = [
+			'/**',
+			' * Opens a widget.',
+			' *',
+			' * @example',
+			' * ```ts',
+			' * openWidget()',
+			' * ```',
+			' */',
+			'export function openWidget(): void {}',
+			'',
+		].join('\n')
+
+		expect(readTextSummaries(source)).toEqual(new Map([['openWidget', 'Opens a widget.']]))
+		const blocks = extractBlocks(source)
+		expect(blocks).toHaveLength(1)
+		expect(extractSummary(blocks[0] ?? '')).toBe('Opens a widget.')
 	})
 })

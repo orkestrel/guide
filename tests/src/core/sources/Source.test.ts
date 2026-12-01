@@ -406,7 +406,7 @@ describe('Source', () => {
 		expect(findMissing(documented, members)).toEqual(['ghost'])
 	})
 
-	it('stranded-export: surface() reveals a direct declaration omitted from the conventional barrel', () => {
+	it('`stranded-export` reveals a direct declaration omitted from the conventional barrel', () => {
 		const source = new Source({
 			files: readInventory(new URL('../../../fixtures/broken/stranded-export/', import.meta.url), [
 				'.',
@@ -423,7 +423,7 @@ describe('Source', () => {
 		expect(findMissingSymbols(guide.surface(), surface)).toEqual(['function strandedExport'])
 	})
 
-	it("exports() returns the good fixture's exact symbols, sorted by name", () => {
+	it("`exports()` returns the good fixture's exact symbols, sorted by name", () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.exports()).toEqual([
 			{ name: 'DEFAULT_COUNT', keyword: 'const' },
@@ -435,12 +435,12 @@ describe('Source', () => {
 		])
 	})
 
-	it('exports() caches the scan — repeated calls return the same array instance', () => {
+	it('`exports()` caches the scan — repeated calls return the same array instance', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.exports()).toBe(source.exports())
 	})
 
-	it("surface() returns the good fixture barrel's exact symbols, sorted by name", () => {
+	it("`surface()` returns the good fixture barrel's exact symbols, sorted by name", () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.surface()).toEqual([
 			{ name: 'DEFAULT_COUNT', keyword: 'const' },
@@ -476,12 +476,12 @@ describe('Source', () => {
 		expect(source.exports()[4]).toBe(source.surface()[4])
 	})
 
-	it('surface() caches the scan — repeated calls return the same array instance', () => {
+	it('`surface()` caches the scan — repeated calls return the same array instance', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.surface()).toBe(source.surface())
 	})
 
-	it('surface() treats missing roots and targets as empty while retaining a valid sibling', () => {
+	it('`surface()` treats missing roots and targets as empty while retaining a valid sibling', () => {
 		const missingRoot = new Source({
 			files: { 'module/visible.ts': 'export const visible = true\n' },
 			module: 'module',
@@ -500,7 +500,7 @@ describe('Source', () => {
 		expect(missingTarget.surface()).toEqual([{ name: 'visible', keyword: 'const' }])
 	})
 
-	it('surface() accepts whitespace, either quote, optional semicolons, and trailing comments', () => {
+	it('`surface()` accepts whitespace, either quote, optional semicolons, and trailing comments', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': [
@@ -516,7 +516,7 @@ describe('Source', () => {
 		expect(source.surface()).toEqual([{ name: 'visible', keyword: 'function' }])
 	})
 
-	it('surface() preserves inactive quotes and comment markers inside quoted targets', () => {
+	it('`surface()` preserves inactive quotes and comment markers inside quoted targets', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': [
@@ -540,7 +540,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('surface() preserves a canonical row before a block comment and excludes comment payload', () => {
+	it('`surface()` preserves a canonical row before a block comment and excludes comment payload', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': [
@@ -565,7 +565,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('surface() reaches a workspace-root index target', () => {
+	it('`surface()` reaches a workspace-root index target', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': "export * from '../index.js'\n",
@@ -577,7 +577,7 @@ describe('Source', () => {
 		expect(source.surface().map(computeSymbolKey)).toEqual(['const root'])
 	})
 
-	it('terminal reflection excludes commented declarations and retains real declarations', () => {
+	it('excludes commented declarations and retains real declarations in terminal reflection', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': "export * from './terminal.js'\n",
@@ -595,7 +595,7 @@ describe('Source', () => {
 		expect(source.surface().map(computeSymbolKey)).toEqual(['const visible'])
 	})
 
-	it('correlated commented declarations cannot satisfy every-direction parity', () => {
+	it('rejects correlated commented declarations across every-direction parity', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': "export * from './terminal.js'\n",
@@ -616,7 +616,7 @@ describe('Source', () => {
 		expect(findMissingSymbols(documented, barrel)).toEqual(['const ghost'])
 	})
 
-	it('barrel-only declarations are visible outside the direct module-key population', () => {
+	it('exposes barrel-only declarations outside the direct module-key population', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': "export * from '../external.js'\n",
@@ -637,7 +637,7 @@ describe('Source', () => {
 		expect(findMissingSymbols(documented, barrel)).toEqual([])
 	})
 
-	it('surface() does not alias excess ancestors to an unrelated root inventory key', () => {
+	it('`surface()` avoids aliasing excess ancestors to an unrelated root inventory key', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': "export * from '../../../outside.js'",
@@ -648,7 +648,7 @@ describe('Source', () => {
 		expect(source.surface()).toEqual([])
 	})
 
-	it('surface() rejects noncanonical initial and resolved inventory entrances', () => {
+	it('`surface()` rejects noncanonical initial and resolved inventory entrances', () => {
 		const invalidInitial = new Source({
 			files: {
 				'../src/index.ts': "export * from './visible.js'",
@@ -677,7 +677,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('surface() unions multiple module-directory roots', () => {
+	it('`surface()` unions multiple module-directory roots', () => {
 		const source = new Source({
 			files: {
 				'one/index.ts': "export * from './first.js'\n",
@@ -693,7 +693,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('surface() reaches nested regular targets and recursively traverses nested indexes', () => {
+	it('`surface()` reaches nested regular targets and recursively traverses nested indexes', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': [
@@ -712,7 +712,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('surface() terminates self and multi-index cycles while retaining reachable leaves', () => {
+	it('`surface()` terminates self and multi-index cycles while retaining reachable leaves', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': ["export * from './index.js'", "export * from './nested/index.js'"].join(
@@ -729,7 +729,7 @@ describe('Source', () => {
 		expect(source.surface()).toEqual([{ name: 'CyclicValue', keyword: 'type' }])
 	})
 
-	it('surface() dedupes identical symbols and retains same-name different-keyword symbols', () => {
+	it('`surface()` dedupes identical symbols and retains same-name different-keyword symbols', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': [
@@ -749,7 +749,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('surface() returns empty for empty inputs and does not mutate the supplied inventory', () => {
+	it('`surface()` returns empty for empty inputs and leaves the supplied inventory unmutated', () => {
 		expect(new Source({ files: {}, module: 'module' }).surface()).toEqual([])
 		expect(
 			new Source({
@@ -769,7 +769,7 @@ describe('Source', () => {
 
 	// This proves only that unsupported forms remain outside surface()'s
 	// membership population; it does not establish general TypeScript or barrel validity.
-	it('surface() ignores every unsupported export form while retaining a canonical sibling', () => {
+	it('`surface()` ignores every unsupported export form while retaining a canonical sibling', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': [
@@ -795,7 +795,7 @@ describe('Source', () => {
 		expect(source.surface()).toEqual([{ name: 'visible', keyword: 'const' }])
 	})
 
-	it('methods(WidgetInterface) and methods(Widget) agree on the same methods', () => {
+	it('`methods(WidgetInterface)` agrees with `methods(Widget)` on the same methods', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.methods('WidgetInterface').map((entry) => entry.name)).toEqual([
 			'inspect',
@@ -809,7 +809,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('methods(Widget) excludes the constructor, getter, static, and #private traps', () => {
+	it('`methods(Widget)` excludes the constructor, getter, static, and #private traps', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		const methods = source.methods('Widget')
 		expect(methods).not.toContain('constructor')
@@ -818,12 +818,12 @@ describe('Source', () => {
 		expect(methods).not.toContain('describe')
 	})
 
-	it('methods() returns an empty array for a name with no declaration in scope', () => {
+	it('`methods()` returns an empty array for a name with no declaration in scope', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.methods('Nonexistent').map((entry) => entry.name)).toEqual([])
 	})
 
-	it('methods() unions an interface pair through its extends clause', () => {
+	it('`methods()` unions an interface pair through its extends clause', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -846,7 +846,7 @@ describe('Source', () => {
 		}).toEqual({ base: ['read', 'write'], extending: ['cursor', 'read', 'write'] })
 	})
 
-	it('methods() reports the inherited members of a declaration that adds none', () => {
+	it('`methods()` reports the inherited members of a declaration that adds none', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -863,7 +863,7 @@ describe('Source', () => {
 		expect(source.methods('StoreInterface').map((entry) => entry.name)).toEqual(['read'])
 	})
 
-	it('methods() reports the inherited members of a one-line empty declaration and reads the next declaration whole', () => {
+	it('`methods()` reports the inherited members of a one-line empty declaration and reads the next declaration whole', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -885,7 +885,7 @@ describe('Source', () => {
 		}).toEqual({ tooltip: ['show'], scrollspy: ['refresh'] })
 	})
 
-	it('methods() reads a same-file interface merge whose first declaration is empty', () => {
+	it('`methods()` reads a same-file interface merge whose first declaration is empty', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -901,7 +901,7 @@ describe('Source', () => {
 		expect(source.methods('Registry').map((entry) => entry.name)).toEqual(['add'])
 	})
 
-	it('methods() skips a one-line empty interface head with no bases and reads the same-named class', () => {
+	it('`methods()` skips a one-line empty interface head with no bases and reads the same-named class', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': ['export interface Widget {}', ''].join('\n'),
@@ -912,7 +912,7 @@ describe('Source', () => {
 		expect(source.methods('Widget').map((entry) => entry.name)).toEqual(['render'])
 	})
 
-	it('methods() walks a transitive chain and visits a diamond base once', () => {
+	it('`methods()` walks a transitive chain and visits a diamond base once', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -941,7 +941,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('methods() terminates an extends cycle', () => {
+	it('`methods()` terminates an extends cycle', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -959,7 +959,7 @@ describe('Source', () => {
 		expect(source.methods('FirstInterface').map((entry) => entry.name)).toEqual(['first', 'second'])
 	})
 
-	it('methods() ignores a base the module scope does not declare', () => {
+	it('`methods()` ignores a base the module scope does not declare', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -975,7 +975,7 @@ describe('Source', () => {
 		expect(source.methods('CursorStoreInterface').map((entry) => entry.name)).toEqual(['cursor'])
 	})
 
-	it('methods() skips an empty first-file head with no bases and reads a later declaring file', () => {
+	it('`methods()` skips an empty first-file head with no bases and reads a later declaring file', () => {
 		const source = new Source({
 			files: {
 				'module/first.ts': ['export interface Widget {', '}', ''].join('\n'),
@@ -986,7 +986,7 @@ describe('Source', () => {
 		expect(source.methods('Widget').map((entry) => entry.name)).toEqual(['render'])
 	})
 
-	it('methods() unions both shapes of a same-file class and interface merge', () => {
+	it('`methods()` unions both shapes of a same-file class and interface merge', () => {
 		const source = new Source({
 			files: {
 				'module/Widget.ts': [
@@ -1007,7 +1007,7 @@ describe('Source', () => {
 		expect(source.methods('Widget').map((entry) => entry.name)).toEqual(['dispose', 'render'])
 	})
 
-	it('methods() keeps the class members of a merge whose interface base the scope does not declare', () => {
+	it('`methods()` keeps the class members of a merge whose interface base the scope does not declare', () => {
 		const source = new Source({
 			files: {
 				'module/Widget.ts': [
@@ -1024,7 +1024,7 @@ describe('Source', () => {
 		expect(source.methods('Widget').map((entry) => entry.name)).toEqual(['render'])
 	})
 
-	it('methods() lets the interface entry answer for a member both shapes of a merge declare', () => {
+	it('`methods()` lets the interface entry answer for a member both shapes of a merge declare', () => {
 		const source = new Source({
 			files: {
 				'module/Widget.ts': [
@@ -1049,7 +1049,7 @@ describe('Source', () => {
 		])
 	})
 
-	it('methods() lets a member a merged class declares itself answer ahead of an inherited one', () => {
+	it('`methods()` lets a member a merged class declares itself answer ahead of an inherited one', () => {
 		const source = new Source({
 			files: {
 				'module/Widget.ts': [
@@ -1069,7 +1069,7 @@ describe('Source', () => {
 		expect(source.methods('Widget')).toEqual([{ name: 'dispose', summary: 'Releases the canvas.' }])
 	})
 
-	it('methods() reads a same-named interface and class in two files as separate declarations', () => {
+	it('`methods()` reads a same-named interface and class in two files as separate declarations', () => {
 		const source = new Source({
 			files: {
 				'module/index.ts': "export * from './types.js'\n",
@@ -1087,7 +1087,7 @@ describe('Source', () => {
 		expect(source.methods('Widget').map((entry) => entry.name)).toEqual(['render'])
 	})
 
-	it('methods() skips an empty interface head with no bases and reads the same-named class', () => {
+	it('`methods()` skips an empty interface head with no bases and reads the same-named class', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': ['export interface Widget {', '}', ''].join('\n'),
@@ -1098,7 +1098,7 @@ describe('Source', () => {
 		expect(source.methods('Widget').map((entry) => entry.name)).toEqual(['render'])
 	})
 
-	it('methods() reads the first declaring file and ignores a later file declaring the same name', () => {
+	it('`methods()` reads the first declaring file and ignores a later file declaring the same name', () => {
 		const source = new Source({
 			files: {
 				'module/first.ts': [
@@ -1122,7 +1122,7 @@ describe('Source', () => {
 		expect(source.methods('StoreInterface').map((entry) => entry.name)).toEqual(['open', 'read'])
 	})
 
-	it('methods() keeps its keyword and reads no member from a same-named class base', () => {
+	it('`methods()` keeps its keyword and reads no member from a same-named class base', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -1145,7 +1145,7 @@ describe('Source', () => {
 		expect(source.methods('StoreInterface').map((entry) => entry.name)).toEqual(['open'])
 	})
 
-	it('methods() reads no member from a qualified base', () => {
+	it('`methods()` reads no member from a qualified base', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -1163,7 +1163,7 @@ describe('Source', () => {
 		expect(source.methods('StoreInterface').map((entry) => entry.name)).toEqual(['open'])
 	})
 
-	it('methods() walks a class chain and still excludes the constructor', () => {
+	it('`methods()` walks a class chain and still excludes the constructor', () => {
 		const source = new Source({
 			files: {
 				'module/Store.ts': [
@@ -1184,28 +1184,28 @@ describe('Source', () => {
 		expect(source.methods('CursorStore').map((entry) => entry.name)).toEqual(['cursor', 'read'])
 	})
 
-	it('exists() is true for an exact key', () => {
+	it('`exists()` returns true for an exact key', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.exists('module/Widget.ts')).toBe(true)
 	})
 
-	it('exists() is true for a directory prefix', () => {
+	it('`exists()` returns true for a directory prefix', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.exists('module')).toBe(true)
 	})
 
-	it('exists() is false for a path not in the inventory', () => {
+	it('`exists()` returns false for a path not in the inventory', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.exists('module/gone.ts')).toBe(false)
 	})
 
-	it('exists() excludes index.ts and .test.ts files from exports() but not from exists()', () => {
+	it('`exists()` retains index.ts and .test.ts files excluded from exports()', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.exists('module/index.ts')).toBe(true)
 		expect(source.exists('module/sample.test.ts')).toBe(true)
 	})
 
-	it('class-extra-method: methods(Widget) includes the extra method the interface does not document', () => {
+	it('`class-extra-method` includes the extra method in Widget that WidgetInterface omits', () => {
 		const source = new Source({
 			files: readInventory(
 				new URL('../../../fixtures/broken/class-extra-method/', import.meta.url),
@@ -1240,12 +1240,12 @@ describe('Source', () => {
 		expect(source.exists('module/Widget.ts')).toBe(false)
 	})
 
-	it('hidden() is empty over the good fixture (export-disciplined, nothing hidden)', () => {
+	it('`hidden()` returns empty over the good fixture (export-disciplined, nothing hidden)', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.hidden()).toEqual([])
 	})
 
-	it('hidden() caches the scan — repeated calls return the same array instance', () => {
+	it('`hidden()` caches the scan — repeated calls return the same array instance', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.hidden()).toBe(source.hidden())
 	})
@@ -1253,7 +1253,7 @@ describe('Source', () => {
 	// hidden-declaration: the red path a surface bijection alone cannot see —
 	// secretHelper never appears as an export, so it never shows as a missing
 	// Surface row; hidden() is the only reflection that catches it.
-	it('hidden-declaration: hidden() reports the one non-exported function', () => {
+	it('`hidden-declaration` reports the one non-exported function via hidden()', () => {
 		const source = new Source({
 			files: readInventory(
 				new URL('../../../fixtures/broken/hidden-declaration/', import.meta.url),
@@ -1264,22 +1264,22 @@ describe('Source', () => {
 		expect(source.hidden()).toEqual([{ name: 'secretHelper', keyword: 'function' }])
 	})
 
-	it('examples() returns an empty array over the good fixture (no @example JSDoc)', () => {
+	it('`examples()` returns an empty array over the good fixture (no @example JSDoc)', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.examples()).toEqual([])
 	})
 
-	it('examples() caches the scan — repeated calls return the same array instance', () => {
+	it('`examples()` caches the scan — repeated calls return the same array instance', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.examples()).toBe(source.examples())
 	})
 
-	it('examples(name) returns an empty array for the good fixture WidgetInterface (no @example JSDoc)', () => {
+	it('`examples(name)` returns an empty array for the good fixture WidgetInterface (no @example JSDoc)', () => {
 		const source = new Source({ files: GOOD_FILES, module: 'module' })
 		expect(source.examples('WidgetInterface')).toEqual([])
 	})
 
-	it('missing-example: examples() reports only greet (the @example-carrying function)', () => {
+	it('`missing-example` reports only greet via examples()', () => {
 		const source = new Source({
 			files: readInventory(new URL('../../../fixtures/broken/missing-example/', import.meta.url), [
 				'.',
@@ -1289,7 +1289,7 @@ describe('Source', () => {
 		expect(source.examples().map((example) => example.name)).toEqual(['greet'])
 	})
 
-	it("examples(name) reads only the interface body's @example members when no same-named class exists", () => {
+	it("`examples(name)` reads only the interface body's @example members when no same-named class exists", () => {
 		const files = {
 			'src/core/types.ts': [
 				'export interface WidgetInterface {',
@@ -1306,7 +1306,7 @@ describe('Source', () => {
 		expect(source.examples('WidgetInterface').map((example) => example.name)).toEqual(['walk'])
 	})
 
-	it('examples(name) reads only the named body and follows no extends clause', () => {
+	it('`examples(name)` reads only the named body and follows no extends clause', () => {
 		const source = new Source({
 			files: {
 				'module/types.ts': [
@@ -1329,7 +1329,7 @@ describe('Source', () => {
 		}).toEqual({ own: ['open'], inherited: ['open', 'read'] })
 	})
 
-	it("examples(name) reads the class body's @example members under the implementer's own name", () => {
+	it("`examples(name)` reads the class body's @example members under the implementer's own name", () => {
 		const files = {
 			'src/core/types.ts': [
 				'export interface WidgetInterface {',

@@ -61,7 +61,7 @@ describe('Guide', () => {
 		)
 	})
 
-	it('JSON-encodes and caps untrusted header and row text in refusals', () => {
+	it('encodes and caps untrusted header and row text as JSON in refusals', () => {
 		const header = `Bad "${'x'.repeat(250)}`
 		expect(() => createGuide(`## Surface\n\n| ${header} | Kind |\n| --- | --- |\n`)).toThrow(
 			expect.objectContaining({
@@ -276,13 +276,13 @@ describe('bijection matrix', () => {
 		module: 'module',
 	})
 
-	it('good: documents every source export and vice versa (both directions empty)', () => {
+	it('`good` documents every source export and vice versa (both directions empty)', () => {
 		const guide = new Guide(requireText(FIXTURES, 'good/guides/src/widget.md'))
 		expect(findMissingSymbols(goodSource.surface(), guide.surface())).toEqual([])
 		expect(findMissingSymbols(guide.surface(), goodSource.surface())).toEqual([])
 	})
 
-	it('good: WidgetInterface method set equals Widget class method set (green path)', () => {
+	it('`good` matches WidgetInterface and Widget method sets on the green path', () => {
 		const guide = new Guide(requireText(FIXTURES, 'good/guides/src/widget.md'))
 		const [group] = guide.methods()
 		expect(group?.methods).toEqual(goodSource.methods('WidgetInterface'))
@@ -292,21 +292,21 @@ describe('bijection matrix', () => {
 		)
 	})
 
-	it('undocumented-export: source has DEFAULT_COUNT the guide does not document', () => {
+	it('`undocumented-export` omits DEFAULT_COUNT from the guide', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/undocumented-export/widget.md'))
 		expect(findMissingSymbols(goodSource.surface(), guide.surface())).toEqual([
 			'const DEFAULT_COUNT',
 		])
 	})
 
-	it('phantom-row: guide documents missingExport, which the source does not export', () => {
+	it('`phantom-row` documents missingExport that the source omits', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/phantom-row/widget.md'))
 		expect(findMissingSymbols(guide.surface(), goodSource.surface())).toEqual([
 			'function missingExport',
 		])
 	})
 
-	it('wrong-kind: createLabel drifts keyword in both directions', () => {
+	it('`wrong-kind` drifts createLabel keyword in both directions', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/wrong-kind/widget.md'))
 		expect(findMissingSymbols(goodSource.surface(), guide.surface())).toEqual([
 			'function createLabel',
@@ -314,7 +314,7 @@ describe('bijection matrix', () => {
 		expect(findMissingSymbols(guide.surface(), goodSource.surface())).toEqual(['const createLabel'])
 	})
 
-	it('missing-interface-method: the guide is missing the reset row', () => {
+	it('`missing-interface-method` omits the reset row from the guide', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/missing-interface-method/widget.md'))
 		const [group] = guide.methods()
 		const documented = (group?.methods ?? []).map((entry) => entry.name)
@@ -325,7 +325,7 @@ describe('bijection matrix', () => {
 		expect(missing).toEqual(['reset'])
 	})
 
-	it('phantom-method: the guide documents a destroy method the interface does not have', () => {
+	it('`phantom-method` documents a destroy method the interface omits', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/phantom-method/widget.md'))
 		const [group] = guide.methods()
 		const declared = goodSource.methods('WidgetInterface').map((entry) => entry.name)
@@ -335,7 +335,7 @@ describe('bijection matrix', () => {
 		expect(phantom).toEqual(['destroy'])
 	})
 
-	it('class-extra-method: the class has an extra method the interface does not document', () => {
+	it('`class-extra-method` exposes an extra method the interface omits', () => {
 		const extraSource = createSource({
 			files: readInventory(new URL('../../fixtures/broken/class-extra-method/', import.meta.url), [
 				'.',
@@ -352,7 +352,7 @@ describe('bijection matrix', () => {
 		expect(extra).toEqual(['extra'])
 	})
 
-	it('broken-link: the guide links a source path that does not exist', () => {
+	it('`broken-link` links a source path that does not exist', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/broken-link/widget.md'))
 		const guidePath = 'guides/src/widget.md'
 		const dangling = guide
@@ -363,7 +363,7 @@ describe('bijection matrix', () => {
 		expect(dangling).toEqual(['good/module/gone.ts'])
 	})
 
-	it('missing-test-link: the guide links a test file that does not exist', () => {
+	it('`missing-test-link` links a test file that does not exist', () => {
 		const guide = new Guide(requireText(FIXTURES, 'broken/missing-test-link/widget.md'))
 		expect(guide.tests()).toEqual(['../../good/tests/missing.test.ts'])
 		expect(goodSource.exists('tests/missing.test.ts')).toBe(false)
