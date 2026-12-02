@@ -517,7 +517,7 @@ export class Parity implements ParityInterface {
 				.find((symbol) => computeSymbolKey(symbol) === drift.key)?.signature
 			if (signature === undefined) return 'the computed signature is unavailable'
 			const replacement = replaceCell(current, drift.key, SIGNATURE, [
-				{ element: 'codeSpan', value: signature },
+				{ element: 'code', value: signature },
 			])
 			if (replacement === undefined)
 				return 'the guide signature cell or its provenance is unavailable'

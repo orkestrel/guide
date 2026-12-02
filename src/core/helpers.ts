@@ -883,7 +883,7 @@ export function resolveLink(file: string, target: string): string {
  *
  * @example
  * ```ts
- * findFirstCode([{ element: 'codeSpan', value: 'Markdown' }]) // 'Markdown'
+ * findFirstCode([{ element: 'code', value: 'Markdown' }]) // 'Markdown'
  * ```
  */
 export function findFirstCode(nodes: readonly InlineNode[]): string | undefined {
@@ -948,7 +948,7 @@ export function normalizeIdentifier(code: string): string {
  *
  * @example
  * ```ts
- * extractCellText([{ element: 'codeSpan', value: 'Widget' }]) // '`Widget`'
+ * extractCellText([{ element: 'code', value: 'Widget' }]) // '`Widget`'
  * ```
  */
 export function extractCellText(cell: readonly InlineNode[]): string {
@@ -986,7 +986,7 @@ export function extractCellText(cell: readonly InlineNode[]): string {
  * @example
  * ```ts
  * buildCell('Holds a `Widget`.')
- * // [{ element: 'text', value: 'Holds a ' }, { element: 'codeSpan', value: 'Widget' }, { element: 'text', value: '.' }]
+ * // [{ element: 'text', value: 'Holds a ' }, { element: 'code', value: 'Widget' }, { element: 'text', value: '.' }]
  * ```
  */
 export function buildCell(text: string): readonly InlineNode[] {
@@ -998,7 +998,7 @@ export function buildCell(text: string): readonly InlineNode[] {
 			nodes.push({ element: 'text', value: text.slice(previous, span.index) })
 		}
 		nodes.push(
-			value.trim() === value ? { element: 'codeSpan', value } : { element: 'text', value: span[0] },
+			value.trim() === value ? { element: 'code', value } : { element: 'text', value: span[0] },
 		)
 		return span.index + span[0].length
 	}, 0)
@@ -1190,10 +1190,10 @@ export function computeDepths(code: string): readonly number[] {
  *
  * @example
  * ```ts
- * findClosing(computeDepths('<T>(x: T)'), 3) // 8
+ * findCloser(computeDepths('<T>(x: T)'), 3) // 8
  * ```
  */
-export function findClosing(depths: readonly number[], start: number): number | undefined {
+export function findCloser(depths: readonly number[], start: number): number | undefined {
 	const depth = depths[start]
 	if (depth === undefined || depth < 0) return undefined
 	const index = depths.findIndex((value, position) => position > start && value === depth)
@@ -1255,7 +1255,7 @@ export function renderMember(code: string, source: string): string | undefined {
 	const rest = code.slice(modifier)
 	if (/^(?:new\s*)?[(<]/.test(rest)) return text
 	const depths = computeDepths(rest)
-	const bracket = rest.startsWith('[') ? findClosing(depths, 0) : undefined
+	const bracket = rest.startsWith('[') ? findCloser(depths, 0) : undefined
 	if (
 		bracket !== undefined &&
 		findSeparators(rest, depths, ':', 1).some((index) => index < bracket)
@@ -1265,7 +1265,7 @@ export function renderMember(code: string, source: string): string | undefined {
 
 	const accessor = /^(?:get|set)\s+(?=[^\s(:?<])/.exec(rest)?.[0].length ?? 0
 	const named = rest.slice(accessor)
-	const computed = named.startsWith('[') ? findClosing(computeDepths(named), 0) : undefined
+	const computed = named.startsWith('[') ? findCloser(computeDepths(named), 0) : undefined
 	const length =
 		computed === undefined
 			? (/^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s?(:<]+)/.exec(named)?.[0].length ?? 0)
@@ -1318,13 +1318,13 @@ export function extractSignature(code: string, source: string): SurfaceSymbol | 
 
 	const depths = computeDepths(code)
 	const start = head[0].length
-	const generic = code[start] === '<' ? findClosing(depths, start) : undefined
+	const generic = code[start] === '<' ? findCloser(depths, start) : undefined
 	const typed = generic === undefined ? start : generic + 1
 	const generics = source.slice(start, typed)
 	const end = findSeparators(code, depths, ';', 0).find((index) => index >= typed) ?? code.length
 
 	if (keyword === 'function') {
-		const close = code[typed] === '(' ? findClosing(depths, typed) : undefined
+		const close = code[typed] === '(' ? findCloser(depths, typed) : undefined
 		if (close === undefined) return undefined
 		const colon = /^\s*:/.exec(code.slice(close + 1))?.[0].length
 		if (colon === undefined) return undefined
@@ -1344,7 +1344,7 @@ export function extractSignature(code: string, source: string): SurfaceSymbol | 
 	}
 
 	const open = findSeparators(code, depths, '{', 0).find((index) => index >= typed)
-	const close = open === undefined ? undefined : findClosing(depths, open)
+	const close = open === undefined ? undefined : findCloser(depths, open)
 	if (open === undefined || close === undefined) return undefined
 	const boundaries = [
 		open,
@@ -1395,7 +1395,7 @@ export function extractSignature(code: string, source: string): SurfaceSymbol | 
 		)
 		.map((member) => {
 			const parenthesis = member.code.indexOf('(')
-			const closed = findClosing(computeDepths(member.code), parenthesis) ?? member.code.length
+			const closed = findCloser(computeDepths(member.code), parenthesis) ?? member.code.length
 			return `new ${generics}(${member.source.slice(parenthesis + 1, closed)}) => ${yielded}`
 		})
 	return {
@@ -2947,7 +2947,7 @@ export function findDrift(guide: GuideInterface, source: SourceInterface): reado
 		if (drift !== undefined) drifts.push(drift)
 		if (symbol.signature === undefined || match.signature === undefined) continue
 		const computed = normalizeSummary(
-			extractCellText([{ element: 'codeSpan', value: match.signature }]),
+			extractCellText([{ element: 'code', value: match.signature }]),
 		)
 		const signed = computeDrift(key, 'signature', symbol.signature, computed)
 		if (signed !== undefined) drifts.push(signed)
@@ -3030,7 +3030,7 @@ export function collectTitles(
  * @param table - The table to copy
  * @param row - The index of the row to rewrite within {@link TableNode.rows}
  * @param column - The index of the cell to rewrite within that row
- * @param cell - The cell's new inline content, such as {@link buildCell} returns
+ * @param cell - The cell's replacement inline content, such as {@link buildCell} returns
  * @returns The rewritten table
  *
  * @example
@@ -3111,7 +3111,7 @@ export function computeCellWidth(text: string): number {
  * renderMarkdownTable({
  * 	element: 'table',
  * 	header: [[{ element: 'text', value: 'Name' }], [{ element: 'text', value: 'Summary' }]],
- * 	rows: [[[{ element: 'codeSpan', value: 'walk' }], [{ element: 'text', value: 'Walks.' }]]],
+ * 	rows: [[[{ element: 'code', value: 'walk' }], [{ element: 'text', value: 'Walks.' }]]],
  * 	align: [null, null],
  * })
  * // '| Name   | Summary |\n| ------ | ------- |\n| `walk` | Walks.  |'
@@ -3153,12 +3153,12 @@ export function renderMarkdownTable(table: TableNode): string {
  *
  * @example
  * ```ts
- * buildFence({ name: 'walk', code: 'walk()', language: 'ts' }) // { element: 'codeBlock', code: 'walk()', lang: 'ts' }
+ * buildFence({ name: 'walk', code: 'walk()', language: 'ts' }) // { element: 'fence', code: 'walk()', lang: 'ts' }
  * ```
  */
 export function buildFence(example: SourceExample): CodeBlockNode {
 	return {
-		element: 'codeBlock',
+		element: 'fence',
 		code: example.code,
 		...(example.language === undefined ? {} : { lang: example.language }),
 	}
@@ -3216,7 +3216,7 @@ export function renderSurface(symbols: readonly SurfaceSymbol[]): string {
 			[{ element: 'text', value: SUMMARY }],
 		],
 		rows: symbols.map((symbol) => [
-			[{ element: 'codeSpan', value: symbol.name }],
+			[{ element: 'code', value: symbol.name }],
 			[{ element: 'text', value: symbol.keyword }],
 			buildCell(symbol.signature ?? ''),
 			buildCell(symbol.summary ?? ''),
@@ -3247,12 +3247,12 @@ export function renderMethods(group: MethodGroup): string {
 	return renderMarkdown({
 		element: 'document',
 		children: [
-			{ element: 'heading', level: 4, children: [{ element: 'codeSpan', value: group.interface }] },
+			{ element: 'heading', level: 4, children: [{ element: 'code', value: group.interface }] },
 			{
 				element: 'table',
 				header: [[{ element: 'text', value: NAME }], [{ element: 'text', value: SUMMARY }]],
 				rows: group.methods.map((entry) => [
-					[{ element: 'codeSpan', value: entry.name }],
+					[{ element: 'code', value: entry.name }],
 					buildCell(entry.summary ?? ''),
 				]),
 				align: [null, null],
@@ -3325,7 +3325,7 @@ export function renderExample(example: SourceExample): string {
  * @param guide - The guide's markdown source
  * @param key - The compared key naming the row
  * @param column - The header text of the column to write, {@link SUMMARY} or {@link SIGNATURE}
- * @param cell - The cell's new inline content, such as {@link buildCell} returns
+ * @param cell - The cell's replacement inline content, such as {@link buildCell} returns
  * @returns The guide's text with that cell replaced, or `undefined` when the key reaches no cell
  *
  * @example
@@ -3443,7 +3443,7 @@ export function replaceFence(
  * more than one column passes a smaller width rather than taking the default.
  *
  * @param comment - One complete genuine JSDoc span's raw text, as it sits in the file
- * @param summary - The block's new description paragraph
+ * @param summary - The block's replacement description paragraph
  * @param width - The character budget a re-wrapped line stays inside. Default: {@link WRAP_WIDTH}
  * @returns The block's raw text with that paragraph replaced, or `undefined` for a text that is
  * no doc block and for a `summary` carrying no word
@@ -3517,7 +3517,7 @@ export function replaceSummary(
  * @example
  * ```ts
  * replaceExample('/**' + '\n * @example Walk\n * old()\n *' + '/', { name: 'walk', title: 'Walk', code: 'walk()', language: 'ts' })
- * // the same block, its `@example Walk` body now a fence tagged `ts` carrying `walk()`
+ * // the same block, with its `@example Walk` body replaced by a fence tagged `ts` carrying `walk()`
  * ```
  */
 export function replaceExample(comment: string, example: SourceExample): string | undefined {

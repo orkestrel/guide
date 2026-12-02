@@ -71,7 +71,7 @@ import {
 	SIGNATURE,
 	computeCellWidth,
 	computeDepths,
-	findClosing,
+	findCloser,
 	findSeparators,
 	renderMember,
 	extractSignature,
@@ -864,7 +864,7 @@ describe('findColumnIndex', () => {
 
 describe('findFirstCode', () => {
 	it('returns a plain code span value', () => {
-		expect(findFirstCode([{ element: 'codeSpan', value: 'Widget' }])).toBe('Widget')
+		expect(findFirstCode([{ element: 'code', value: 'Widget' }])).toBe('Widget')
 	})
 
 	it('finds a code span nested inside emphasis', () => {
@@ -873,7 +873,7 @@ describe('findFirstCode', () => {
 				{
 					element: 'emphasis',
 					strong: false,
-					children: [{ element: 'codeSpan', value: 'Widget' }],
+					children: [{ element: 'code', value: 'Widget' }],
 				},
 			]),
 		).toBe('Widget')
@@ -885,7 +885,7 @@ describe('findFirstCode', () => {
 				{
 					element: 'link',
 					href: 'widget.md',
-					children: [{ element: 'codeSpan', value: 'Widget' }],
+					children: [{ element: 'code', value: 'Widget' }],
 				},
 			]),
 		).toBe('Widget')
@@ -897,7 +897,7 @@ describe('findFirstCode', () => {
 				{
 					element: 'image',
 					src: 'widget.png',
-					children: [{ element: 'codeSpan', value: 'Widget' }],
+					children: [{ element: 'code', value: 'Widget' }],
 				},
 			]),
 		).toBe('Widget')
@@ -1701,7 +1701,7 @@ describe('extractExports', () => {
 	})
 })
 
-describe('computeDepths, findClosing, and findSeparators', () => {
+describe('computeDepths, findCloser, and findSeparators', () => {
 	it('gives a bracket pair the outer depth and quoted text -1', () => {
 		expect(computeDepths("f(a, 'b')")).toEqual([0, 0, 1, 1, 1, -1, -1, -1, 0])
 	})
@@ -1709,19 +1709,19 @@ describe('computeDepths, findClosing, and findSeparators', () => {
 	it('reads the arrow of a function type as no closing angle', () => {
 		const code = '<T>(cb: () => T) => T'
 		const depths = computeDepths(code)
-		expect(findClosing(depths, 0)).toBe(2)
-		expect(findClosing(depths, 3)).toBe(15)
+		expect(findCloser(depths, 0)).toBe(2)
+		expect(findCloser(depths, 3)).toBe(15)
 	})
 
 	it('reads an escaped quote as quoted text', () => {
 		const code = "('a\\')', b)"
-		expect(findClosing(computeDepths(code), 0)).toBe(code.length - 1)
+		expect(findCloser(computeDepths(code), 0)).toBe(code.length - 1)
 	})
 
 	it('returns undefined for an opener that never closes and for a quoted index', () => {
-		expect(findClosing(computeDepths('f(a'), 1)).toBeUndefined()
-		expect(findClosing(computeDepths("'('"), 1)).toBeUndefined()
-		expect(findClosing([], 0)).toBeUndefined()
+		expect(findCloser(computeDepths('f(a'), 1)).toBeUndefined()
+		expect(findCloser(computeDepths("'('"), 1)).toBeUndefined()
+		expect(findCloser([], 0)).toBeUndefined()
 	})
 
 	it('finds separators only at the depth asked for and outside quotes', () => {
@@ -3085,7 +3085,7 @@ describe('normalizeSummary', () => {
 
 describe('extractCellText', () => {
 	it('keeps a code span backticked', () => {
-		expect(extractCellText([{ element: 'codeSpan', value: 'Widget' }])).toBe('`Widget`')
+		expect(extractCellText([{ element: 'code', value: 'Widget' }])).toBe('`Widget`')
 	})
 
 	it('drops strong and light emphasis to their text', () => {
@@ -4115,16 +4115,16 @@ describe('buildCell', () => {
 	it('inverts extractCellText on plain text and on a code span', () => {
 		expect(buildCell('Holds a `Widget`.')).toEqual([
 			{ element: 'text', value: 'Holds a ' },
-			{ element: 'codeSpan', value: 'Widget' },
+			{ element: 'code', value: 'Widget' },
 			{ element: 'text', value: '.' },
 		])
 	})
 
 	it('reads a leading and a trailing code span', () => {
 		expect(buildCell('`a` and `b`')).toEqual([
-			{ element: 'codeSpan', value: 'a' },
+			{ element: 'code', value: 'a' },
 			{ element: 'text', value: ' and ' },
-			{ element: 'codeSpan', value: 'b' },
+			{ element: 'code', value: 'b' },
 		])
 	})
 
@@ -4141,7 +4141,7 @@ describe('buildCell', () => {
 	it('reads the inner delimiter of a doubled run and leaves the outer backticks as text', () => {
 		expect(buildCell('``Target``')).toEqual([
 			{ element: 'text', value: '`' },
-			{ element: 'codeSpan', value: 'Target' },
+			{ element: 'code', value: 'Target' },
 			{ element: 'text', value: '`' },
 		])
 	})
@@ -4385,12 +4385,12 @@ describe('spliceSpan, buildTable, and buildFence', () => {
 
 	it('builds a tagged fence and an untagged one', () => {
 		expect(buildFence({ name: 'walk', code: 'walk()', language: 'ts' })).toEqual({
-			element: 'codeBlock',
+			element: 'fence',
 			code: 'walk()',
 			lang: 'ts',
 		})
 		expect(buildFence({ name: 'walk', code: 'walk()' })).toEqual({
-			element: 'codeBlock',
+			element: 'fence',
 			code: 'walk()',
 		})
 	})
@@ -4837,19 +4837,19 @@ describe('replaceCell', () => {
 		const guide =
 			'## Surface\n\n| Name | Kind | Signature | Summary |\n| --- | --- | --- | --- |\n| `Path` | type | `string` | Names a path. |'
 		const piped = replaceCell(guide, 'type Path', SIGNATURE, [
-			{ element: 'codeSpan', value: 'string | number' },
+			{ element: 'code', value: 'string | number' },
 		])
 		expect(piped).toBe(PADDED_SIGNATURE_PIPED)
 		const ticked = replaceCell(guide, 'type Path', SIGNATURE, [
-			{ element: 'codeSpan', value: '`widgets/${string}`' },
+			{ element: 'code', value: '`widgets/${string}`' },
 		])
 		expect(ticked).toBe(PADDED_SIGNATURE_TICKED)
 		expect(extractSurface(createMarkdown(ticked ?? '').document)[0]?.signature).toBe(
-			normalizeSummary(extractCellText([{ element: 'codeSpan', value: '`widgets/${string}`' }])),
+			normalizeSummary(extractCellText([{ element: 'code', value: '`widgets/${string}`' }])),
 		)
 		expect(
 			replaceCell(piped ?? '', 'type Path', SIGNATURE, [
-				{ element: 'codeSpan', value: 'string | number' },
+				{ element: 'code', value: 'string | number' },
 			]),
 		).toBe(piped)
 	})
@@ -4872,12 +4872,12 @@ describe('replaceCell', () => {
 
 	it('pads a Signature cell holding a code span with a pipe as the formatter does', () => {
 		const result = replaceCell(PADDED_BASE, 'type Path', SIGNATURE, [
-			{ element: 'codeSpan', value: 'string | number' },
+			{ element: 'code', value: 'string | number' },
 		])
 		expect(result).toBe(PADDED_PIPED)
 		expect(
 			replaceCell(result ?? '', 'type Path', SIGNATURE, [
-				{ element: 'codeSpan', value: 'string | number' },
+				{ element: 'code', value: 'string | number' },
 			]),
 		).toBe(result)
 	})
