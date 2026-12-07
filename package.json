@@ -86,15 +86,15 @@
 	},
 	"dependencies": {
 		"@orkestrel/contract": "^0.0.29",
-		"@orkestrel/markdown": "^0.0.27"
+		"@orkestrel/markdown": "^0.0.28"
 	},
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.60.2",
-		"@orkestrel/probe": "^0.0.34",
-		"@orkestrel/scaffold": "^0.0.155",
-		"@orkestrel/test": "^0.0.54",
+		"@orkestrel/probe": "^0.0.35",
+		"@orkestrel/scaffold": "^0.0.158",
+		"@orkestrel/test": "^0.0.56",
 		"@types/node": "^26.6.11",
-		"oxfmt": "^0.81.0",
+		"oxfmt": "^0.82.0",
 		"oxlint": "^1.96.0",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.1",
