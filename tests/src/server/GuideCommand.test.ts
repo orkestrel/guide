@@ -620,4 +620,31 @@ const runner = async (mode, options) => {
 			}),
 		).rejects.toBe(failure)
 	})
+
+	it('rejects a manifest without a matching ## By concept table', async () => {
+		const scratch = createScratch({
+			files: {
+				...NATIVE_FIXTURE,
+				'guides/README.md': '# Guides\n\nJust prose.\n',
+			},
+		})
+		try {
+			const command = new GuideCommand({
+				root: scratch.path,
+				patterns: ['src/**/*.ts', 'guides/*.md'],
+				modules: { '@scope/widget': 'src/core' },
+				languages: ['ts'],
+				language: 'ts',
+				reader: readInventory,
+				runner: createVitest,
+			})
+			await expect(
+				command.execute(async () => {
+					throw new Error('Registration must not run')
+				}),
+			).rejects.toThrow('The inventory carries no guides/README.md to index from')
+		} finally {
+			scratch.destroy()
+		}
+	})
 })

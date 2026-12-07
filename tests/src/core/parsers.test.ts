@@ -51,14 +51,14 @@ describe('parseManifest', () => {
 
 	it('collapses a single source directory to a string', () => {
 		const entries = parseManifest(requireText(FIXTURES, 'good/guides/README.md'), 'guides')
-		expect(entries[0]?.source).toBe('module')
+		expect(entries?.[0]?.source).toBe('module')
 	})
 
 	it('collects multiple source links into an array', () => {
 		const markdown =
 			'## By concept\n\n| Concept | Spec | Source | Tests |\n| --- | --- | --- | --- |\n| X | [s](s.md) | [a](a) [b](b) | [t](t) |\n'
 		const entries = parseManifest(markdown, 'guides')
-		expect(entries[0]?.source).toEqual(['guides/a', 'guides/b'])
+		expect(entries?.[0]?.source).toEqual(['guides/a', 'guides/b'])
 	})
 
 	it("canonicalizes root and duplicate source links to '.'", () => {
@@ -85,5 +85,19 @@ describe('parseManifest', () => {
 				tests: 'guides/nested/tests',
 			},
 		])
+	})
+
+	it('returns undefined for plain markdown without a ## By concept section', () => {
+		expect(parseManifest('# Readme\n\nJust prose.\n', 'guides')).toBeUndefined()
+	})
+
+	it('returns undefined when ## By concept carries no table', () => {
+		expect(parseManifest('## By concept\n\nJust prose.\n', 'guides')).toBeUndefined()
+	})
+
+	it('returns undefined when ## By concept carries a table with the wrong header', () => {
+		const markdown =
+			'## By concept\n\n| Name | Spec | Source | Tests |\n| --- | --- | --- | --- |\n| X | [s](s.md) | [m](m) | [t](t) |\n'
+		expect(parseManifest(markdown, 'guides')).toBeUndefined()
 	})
 })

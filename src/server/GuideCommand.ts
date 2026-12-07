@@ -105,7 +105,9 @@ export class GuideCommand implements GuideCommandInterface {
 		const files = this.#readInventory()
 		const manifest = files[GUIDE_INDEX]
 		if (manifest === undefined) return undefined
-		const entries = Object.freeze([...parseManifest(manifest, 'guides')])
+		const parsed = parseManifest(manifest, 'guides')
+		if (parsed === undefined) return undefined
+		const entries = Object.freeze([...parsed])
 		const packageFiles = Object.freeze({ ...this.#reader(this.#root, [GUIDE_MANIFEST]) })
 		const packageManifest = packageFiles[GUIDE_MANIFEST]
 		const pitch = selectGuidePitch(

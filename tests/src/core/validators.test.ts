@@ -131,7 +131,8 @@ describe('isMethodGroup', () => {
 describe('isManifestEntry', () => {
 	it('accepts every real parsed manifest entry', () => {
 		const entries = parseManifest(requireText(FIXTURES, 'good/guides/README.md'), 'guides')
-		for (const entry of entries) {
+		expect(entries).toBeDefined()
+		for (const entry of entries ?? []) {
 			expect(isManifestEntry(entry)).toBe(true)
 		}
 	})

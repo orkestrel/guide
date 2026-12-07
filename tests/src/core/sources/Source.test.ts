@@ -325,7 +325,7 @@ describe('Source', () => {
 			'| --- | --- | --- | --- |',
 			'| Root | [guide](./guide.md) | [root](..) | [tests](../tests) |',
 		].join('\n')
-		const entry = parseManifest(markdown, 'guides')[0]
+		const entry = parseManifest(markdown, 'guides')?.[0]
 		expect(entry?.source).toBe('.')
 		if (entry === undefined) throw new Error('Expected manifest entry')
 		const source = new Source({

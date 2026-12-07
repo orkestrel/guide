@@ -24,6 +24,7 @@ import {
 	extractExports,
 	extractExampleLines,
 	extractLinks,
+	extractManifest,
 	extractMethods,
 	extractFences,
 	extractSourceLines,
@@ -54,6 +55,9 @@ import {
 	extractHidden,
 	joinHead,
 	locateComment,
+	MANIFEST_HEADER,
+	matchesGuide,
+	matchesGuideManifest,
 	findColumnIndex,
 	renderExample,
 	renderMethods,
@@ -1624,6 +1628,86 @@ describe('extractTests', () => {
 	it('returns empty when the Tests heading is missing', () => {
 		const document = createMarkdown('## Surface\n\npara\n').document
 		expect(extractTests(document)).toEqual([])
+	})
+})
+
+describe('extractManifest', () => {
+	it('extracts rows from a ## By concept table matching MANIFEST_HEADER', () => {
+		const document = createMarkdown(requireText(FIXTURES, 'good/guides/README.md')).document
+		expect(MANIFEST_HEADER).toEqual(['Concept', 'Spec', 'Source', 'Tests'])
+		expect(extractManifest(document, 'guides')).toEqual([
+			{ concept: 'Widget', spec: 'guides/src/widget.md', source: 'module', tests: 'tests' },
+		])
+	})
+
+	it('returns an empty array for a header-only ## By concept table', () => {
+		const document = createMarkdown(
+			requireText(FIXTURES, 'broken/empty-manifest/README.md'),
+		).document
+		expect(extractManifest(document, 'guides')).toEqual([])
+	})
+
+	it('returns undefined when no ## By concept table matches MANIFEST_HEADER', () => {
+		expect(
+			extractManifest(createMarkdown('# Plain\n\nProse.\n').document, 'guides'),
+		).toBeUndefined()
+		expect(
+			extractManifest(
+				createMarkdown(
+					'## By concept\n\n| Name | Spec | Source | Tests |\n| --- | --- | --- | --- |\n| X | [s](s.md) | [m](m) | [t](t) |\n',
+				).document,
+				'guides',
+			),
+		).toBeUndefined()
+	})
+})
+
+describe('matchesGuide', () => {
+	it('returns true for a valid guide carrying a Surface table and at least one symbol', () => {
+		expect(matchesGuide(requireText(FIXTURES, 'good/guides/src/widget.md'))).toBe(true)
+	})
+
+	it('returns false for a guide with a bad header, empty signature, or zero symbols', () => {
+		expect(
+			matchesGuide(
+				'## Surface\n\n| Name | Kind | Shape | Summary |\n| --- | --- | --- | --- |\n| `X` | class | `new () => X` | |\n',
+			),
+		).toBe(false)
+		expect(
+			matchesGuide(
+				'## Surface\n\n| Name | Kind | Signature | Summary |\n| --- | --- | --- | --- |\n| `X` | class | | |\n',
+			),
+		).toBe(false)
+		expect(
+			matchesGuide(
+				'## Surface\n\n| Name | Kind | Signature | Summary |\n| --- | --- | --- | --- |\n',
+			),
+		).toBe(false)
+	})
+
+	it('returns false for plain markdown, H3-only surface, or manifest markdown', () => {
+		expect(matchesGuide('# Plain markdown\n\nNo surface table.\n')).toBe(false)
+		expect(matchesGuide('## Surface\n\n### `Widget`\n')).toBe(false)
+		expect(matchesGuide(requireText(FIXTURES, 'good/guides/README.md'))).toBe(false)
+	})
+})
+
+describe('matchesGuideManifest', () => {
+	it('returns true for a valid manifest with at least one entry', () => {
+		expect(matchesGuideManifest(requireText(FIXTURES, 'good/guides/README.md'))).toBe(true)
+	})
+
+	it('returns false for an empty manifest, wrong header, guide markdown, or plain markdown', () => {
+		expect(matchesGuideManifest(requireText(FIXTURES, 'broken/empty-manifest/README.md'))).toBe(
+			false,
+		)
+		expect(
+			matchesGuideManifest(
+				'## By concept\n\n| Name | Spec | Source | Tests |\n| --- | --- | --- | --- |\n| X | [s](s.md) | [m](m) | [t](t) |\n',
+			),
+		).toBe(false)
+		expect(matchesGuideManifest(requireText(FIXTURES, 'good/guides/src/widget.md'))).toBe(false)
+		expect(matchesGuideManifest('# Plain markdown\n')).toBe(false)
 	})
 })
 

@@ -92,6 +92,17 @@ export const SURFACE_HEADER: readonly string[] = Object.freeze([NAME, KIND, SIGN
 export const MANIFEST: string = 'By concept'
 
 /**
+ * Lists the uniform `## By concept` table header, column by column, that manifest extraction
+ * requires.
+ */
+export const MANIFEST_HEADER: readonly string[] = Object.freeze([
+	'Concept',
+	'Spec',
+	'Source',
+	'Tests',
+])
+
+/**
  * Holds the default character budget a rewritten doc block's description paragraph wraps
  * inside — the greatest number of characters a re-wrapped line may carry, counted from the
  * line's first character with a tab counting as one, so a wrapped line reads

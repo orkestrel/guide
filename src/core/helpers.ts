@@ -16,6 +16,7 @@ import type {
 	GuideFence,
 	GuideInterface,
 	GuideModule,
+	ManifestEntry,
 	MethodEntry,
 	MethodGroup,
 	ParityFinding,
@@ -42,11 +43,20 @@ import {
 	renderMarkdown,
 	walkMarkdownNodes,
 } from '@orkestrel/markdown'
-import { escapeRegExp, isNonEmptyString, isString } from '@orkestrel/contract'
+import {
+	escapeRegExp,
+	holds,
+	isEmptyString,
+	isNonEmptyArray,
+	isNonEmptyString,
+	isString,
+} from '@orkestrel/contract'
 import {
 	EMOJI_SEQUENCE,
 	EXTERNAL_SCHEMES,
 	KIND,
+	MANIFEST,
+	MANIFEST_HEADER,
 	METHODS,
 	NAME,
 	SIGNATURE,
@@ -2151,6 +2161,126 @@ export function extractTests(document: MarkdownDocument): readonly string[] {
 		}
 	}
 	return links
+}
+
+/**
+ * Extracts every `## By concept` manifest table matching {@link MANIFEST_HEADER} into its
+ * {@link ManifestEntry} rows — each row's Concept cell (flattened text), Spec / Tests cells (a
+ * single link href, resolved against `directory`), and Source cell (every link href, resolved
+ * against `directory`; Source links canonicalize through {@link normalizeDirectories}, one
+ * directory collapses to a `string`, and several become a `readonly string[]`). A row missing a
+ * concept, spec link, tests link, or source link is skipped as malformed.
+ *
+ * @param document - The parsed manifest markdown document
+ * @param directory - The root-relative directory containing the manifest
+ * @returns The manifest's entries in row order, or `undefined` when no `## By concept` table matches `MANIFEST_HEADER`
+ *
+ * @example
+ * ```ts
+ * extractManifest(document, 'guides') // [{ concept: 'Markdown', spec: 'guides/src/markdown.md', ... }]
+ * ```
+ */
+export function extractManifest(
+	document: MarkdownDocument,
+	directory: string,
+): readonly ManifestEntry[] | undefined {
+	const tables = selectSectionBlocks(document, MANIFEST)
+		.filter(isTableNode)
+		.filter((table) => {
+			const header = table.header.map((children) =>
+				flattenText({ element: 'paragraph', children }).trim(),
+			)
+			return (
+				header.length === MANIFEST_HEADER.length &&
+				MANIFEST_HEADER.every((name, column) => header[column] === name)
+			)
+		})
+	if (tables.length === 0) return undefined
+
+	const entries: ManifestEntry[] = []
+	for (const table of tables) {
+		for (const row of table.rows) {
+			const conceptCell = row[0]
+			const specCell = row[1]
+			const sourceCell = row[2]
+			const testsCell = row[3]
+			if (
+				conceptCell === undefined ||
+				specCell === undefined ||
+				sourceCell === undefined ||
+				testsCell === undefined
+			) {
+				continue
+			}
+
+			const concept = flattenText({ element: 'paragraph', children: conceptCell }).trim()
+			if (isEmptyString(concept)) continue
+
+			const specHref = extractCellLinks(specCell)[0]
+			const testsHref = extractCellLinks(testsCell)[0]
+			if (specHref === undefined || testsHref === undefined) continue
+
+			const sourceHrefs = normalizeDirectories(
+				extractCellLinks(sourceCell).map((href) => resolvePath(directory, href)),
+			)
+			if (!isNonEmptyArray<string>(sourceHrefs)) continue
+			const [firstSource] = sourceHrefs
+			const source = sourceHrefs.length === 1 ? firstSource : sourceHrefs
+
+			entries.push({
+				concept,
+				spec: resolvePath(directory, specHref),
+				source,
+				tests: resolvePath(directory, testsHref),
+			})
+		}
+	}
+
+	return entries
+}
+
+/**
+ * Checks whether markdown text looks like an authored package guide carrying at least one
+ * documented symbol in a valid `## Surface` table.
+ *
+ * @param text - The candidate markdown text
+ * @returns True if `text` carries a valid `## Surface` table with at least one documented symbol; false otherwise
+ *
+ * @example
+ * ```ts
+ * matchesGuide('## Surface\n\n| Name | Kind | Signature | Summary |\n| --- | --- | --- | --- |\n| `X` | class | `new () => X` | |') // true
+ * matchesGuide('# Plain markdown\n') // false
+ * ```
+ */
+export function matchesGuide(text: string): boolean {
+	return holds(() => {
+		if (!isString(text)) return false
+		const document = createMarkdown(text).document
+		if (!selectSectionBlocks(document, SURFACE).some(isTableNode)) return false
+		validateSurface(document)
+		return extractSurface(document).length >= 1
+	})
+}
+
+/**
+ * Checks whether markdown text looks like a guide concept manifest carrying at least one entry
+ * under a `## By concept` table matching {@link MANIFEST_HEADER}.
+ *
+ * @param text - The candidate markdown text
+ * @returns True if `text` carries a matching `## By concept` table with at least one entry; false otherwise
+ *
+ * @example
+ * ```ts
+ * matchesGuideManifest('## By concept\n\n| Concept | Spec | Source | Tests |\n| --- | --- | --- | --- |\n| Widget | [w](w.md) | [s](src) | [t](tests) |\n') // true
+ * matchesGuideManifest('# Plain markdown\n') // false
+ * ```
+ */
+export function matchesGuideManifest(text: string): boolean {
+	return holds(() => {
+		if (!isString(text)) return false
+		const entries = extractManifest(createMarkdown(text).document, '.')
+		return entries !== undefined && entries.length >= 1
+	})
 }
 
 /**
