@@ -85,15 +85,15 @@
 		"test:setup": "vitest run --config vite.config.ts --no-cache --project setup"
 	},
 	"dependencies": {
-		"@orkestrel/contract": "^0.0.29",
-		"@orkestrel/markdown": "^0.0.28"
+		"@orkestrel/contract": "^0.0.30",
+		"@orkestrel/markdown": "^0.0.29"
 	},
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.61.0",
 		"@orkestrel/probe": "^0.0.36",
 		"@orkestrel/scaffold": "^0.0.162",
 		"@orkestrel/test": "^0.0.57",
-		"@types/node": "^26.6.11",
+		"@types/node": "^26.6.12",
 		"oxfmt": "^0.82.0",
 		"oxlint": "1.96.0",
 		"typescript": "^7.0.2",
