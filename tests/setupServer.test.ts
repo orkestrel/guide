@@ -6,7 +6,6 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
 	ChangingResult,
-	cloneMatrixCaseWithObserved,
 	collectGuideMatrixCases,
 	collectParityLifecycleCases,
 	collectParityRewriteCases,
@@ -209,10 +208,6 @@ describe('matrix verification helpers', () => {
 		expect(collectParityLifecycleCases()).toHaveLength(18)
 		expect(collectParityRewriteCases()).toHaveLength(10)
 		expect(collectGuideMatrixCases()).toHaveLength(28)
-
-		const mutated = cloneMatrixCaseWithObserved(lifecycle, 'change', 'none')
-		expect(mutated.observed.change).toBe('none')
-		expect(lifecycle.observed.change).toBe('present')
 	})
 
 	it('creates a ParityScenarioContext seeded with drifted inventory files', () => {

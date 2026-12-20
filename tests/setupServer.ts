@@ -1,5 +1,5 @@
 import type { SpawnSyncReturns } from 'node:child_process'
-import type { MatrixCase, MatrixValue, StateScenario } from '@orkestrel/test'
+import type { MatrixCase, StateScenario } from '@orkestrel/test'
 import type { DistributionStage } from './setupDistribution.js'
 import { Parity } from '@src/core'
 import { filterMatrixDistinct } from '@orkestrel/test'
@@ -814,18 +814,6 @@ export function collectParityRewriteCases(): readonly MatrixCase[] {
 /** Collects deduplicated `MatrixCase` records across both guide parity surfaces. */
 export function collectGuideMatrixCases(): readonly MatrixCase[] {
 	return filterMatrixDistinct([...collectParityLifecycleCases(), ...collectParityRewriteCases()])
-}
-
-/** Clones a `MatrixCase` with one observed outcome value overwritten for negative-control testing. */
-export function cloneMatrixCaseWithObserved(
-	entry: MatrixCase,
-	key: string,
-	value: MatrixValue,
-): MatrixCase {
-	return {
-		...entry,
-		observed: { ...entry.observed, [key]: value },
-	}
 }
 
 /** Holds mutable inventory state for sequential `Parity` `StateScenario` transitions. */

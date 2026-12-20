@@ -5,6 +5,7 @@ import {
 	dropMatrixRow,
 	executeScenarios,
 	filterMatrixDistinct,
+	replaceMatrixObserved,
 	replaceMatrixOutcome,
 	replaceMatrixWhy,
 	scanMatrix,
@@ -19,7 +20,6 @@ import {
 import { readMatrix } from '@orkestrel/test/server'
 import { describe, expect, it } from 'vitest'
 import {
-	cloneMatrixCaseWithObserved,
 	collectGuideMatrixCases,
 	collectParityLifecycleCases,
 	collectParityRewriteCases,
@@ -218,7 +218,7 @@ describe('integration — matrix planted-fault negative controls', () => {
 		expect(target).toBeDefined()
 
 		const diverged =
-			target !== undefined ? cloneMatrixCaseWithObserved(target, 'change', 'none') : undefined
+			target !== undefined ? replaceMatrixObserved(target, 'change', 'none') : undefined
 		const findings =
 			diverged !== undefined ? scanMatrixCases(GUIDE_MATRIX, [diverged], 'today') : []
 
