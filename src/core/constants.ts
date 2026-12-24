@@ -103,6 +103,11 @@ export const MANIFEST_HEADER: readonly string[] = Object.freeze([
 ])
 
 /**
+ * Names the optional trailing `## By concept` column that links a concept's showcase.
+ */
+export const MANIFEST_SHOWCASE: string = 'Showcase'
+
+/**
  * Holds the default character budget a rewritten doc block's description paragraph wraps
  * inside — the greatest number of characters a re-wrapped line may carry, counted from the
  * line's first character with a tab counting as one, so a wrapped line reads

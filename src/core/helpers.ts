@@ -57,6 +57,7 @@ import {
 	KIND,
 	MANIFEST,
 	MANIFEST_HEADER,
+	MANIFEST_SHOWCASE,
 	METHODS,
 	NAME,
 	SIGNATURE,
@@ -2190,9 +2191,10 @@ export function extractManifest(
 			const header = table.header.map((children) =>
 				flattenText({ element: 'paragraph', children }).trim(),
 			)
+			const trailing = header.slice(MANIFEST_HEADER.length)
 			return (
-				header.length === MANIFEST_HEADER.length &&
-				MANIFEST_HEADER.every((name, column) => header[column] === name)
+				MANIFEST_HEADER.every((name, column) => header[column] === name) &&
+				(trailing.length === 0 || (trailing.length === 1 && trailing[0] === MANIFEST_SHOWCASE))
 			)
 		})
 	if (tables.length === 0) return undefined

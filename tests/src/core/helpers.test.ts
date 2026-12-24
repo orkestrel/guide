@@ -56,6 +56,7 @@ import {
 	joinHead,
 	locateComment,
 	MANIFEST_HEADER,
+	MANIFEST_SHOWCASE,
 	matchesGuide,
 	matchesGuideManifest,
 	findColumnIndex,
@@ -1638,6 +1639,37 @@ describe('extractManifest', () => {
 		expect(extractManifest(document, 'guides')).toEqual([
 			{ concept: 'Widget', spec: 'guides/src/widget.md', source: 'module', tests: 'tests' },
 		])
+	})
+
+	it('extracts rows from a ## By concept table that ends in the MANIFEST_SHOWCASE column', () => {
+		expect(MANIFEST_SHOWCASE).toBe('Showcase')
+		expect(
+			extractManifest(
+				createMarkdown(
+					'## By concept\n\n| Concept | Spec | Source | Tests | Showcase |\n| --- | --- | --- | --- | --- |\n| Widget | [s](s.md) | [m](../module) | [t](../tests) | [w](../showcase/browser.html) |\n',
+				).document,
+				'guides',
+			),
+		).toEqual([{ concept: 'Widget', spec: 'guides/s.md', source: 'module', tests: 'tests' }])
+	})
+
+	it('returns undefined for a ## By concept table whose fifth column is not MANIFEST_SHOWCASE, or that carries a sixth', () => {
+		expect(
+			extractManifest(
+				createMarkdown(
+					'## By concept\n\n| Concept | Spec | Source | Tests | Demo |\n| --- | --- | --- | --- | --- |\n| Widget | [s](s.md) | [m](../module) | [t](../tests) | [w](w.html) |\n',
+				).document,
+				'guides',
+			),
+		).toBeUndefined()
+		expect(
+			extractManifest(
+				createMarkdown(
+					'## By concept\n\n| Concept | Spec | Source | Tests | Showcase | Notes |\n| --- | --- | --- | --- | --- | --- |\n| Widget | [s](s.md) | [m](../module) | [t](../tests) | [w](w.html) | none |\n',
+				).document,
+				'guides',
+			),
+		).toBeUndefined()
 	})
 
 	it('returns an empty array for a header-only ## By concept table', () => {
