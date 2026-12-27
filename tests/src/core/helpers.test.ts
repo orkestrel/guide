@@ -738,6 +738,13 @@ describe('findMissingSymbols', () => {
 })
 
 describe('isExternalLink', () => {
+	it('reads a scheme in any letter case', () => {
+		expect(['HTTPS://example.com', 'Mailto:person@example.com'].map(isExternalLink)).toEqual([
+			true,
+			true,
+		])
+	})
+
 	it('treats http links as external', () => {
 		expect(isExternalLink('http://example.com')).toBe(true)
 	})
@@ -868,6 +875,11 @@ describe('findColumnIndex', () => {
 })
 
 describe('findFirstCode', () => {
+	it('finds a code span nested inside struck text', () => {
+		const cell = requireTable('| Name |\n| --- |\n| ~~`Widget`~~ |\n').rows[0]?.[0]
+		expect(findFirstCode(cell ?? [])).toBe('Widget')
+	})
+
 	it('returns a plain code span value', () => {
 		expect(findFirstCode([{ element: 'code', value: 'Widget' }])).toBe('Widget')
 	})
@@ -1616,6 +1628,13 @@ describe('extractLinks', () => {
 })
 
 describe('extractTests', () => {
+	it('leaves out a web address and an anchor', () => {
+		const document = createMarkdown(
+			'## Tests\n\n- [w](../tests/w.test.ts), run at https://example.com/runs\n- [Top](#widget)\n',
+		).document
+		expect(extractTests(document)).toEqual(['../tests/w.test.ts'])
+	})
+
 	it("extracts only the Tests section's links", () => {
 		const document = createMarkdown(requireText(FIXTURES, 'good/guides/src/widget.md')).document
 		expect(extractTests(document)).toEqual(['../../tests/widget.test.ts'])
@@ -1633,6 +1652,15 @@ describe('extractTests', () => {
 })
 
 describe('extractManifest', () => {
+	it('reads no web address as a path', () => {
+		const document = createMarkdown(
+			'## By concept\n\n| Concept | Spec | Source | Tests |\n| --- | --- | --- | --- |\n| Widget | https://example.com/s [s](s.md) | https://example.com/m [m](../module) | https://example.com/t [t](../tests) |\n',
+		).document
+		expect(extractManifest(document, 'guides')).toEqual([
+			{ concept: 'Widget', spec: 'guides/s.md', source: 'module', tests: 'tests' },
+		])
+	})
+
 	it('extracts rows from a ## By concept table matching MANIFEST_HEADER', () => {
 		const document = createMarkdown(requireText(FIXTURES, 'good/guides/README.md')).document
 		expect(MANIFEST_HEADER).toEqual(['Concept', 'Spec', 'Source', 'Tests'])
@@ -3200,6 +3228,12 @@ describe('normalizeSummary', () => {
 })
 
 describe('extractCellText', () => {
+	it('drops struck text to its text and keeps its code span', () => {
+		const cell = requireTable('| Summary |\n| --- |\n| Creates a ~~old `Widget`~~. |\n')
+			.rows[0]?.[0]
+		expect(extractCellText(cell ?? [])).toBe('Creates a old `Widget`.')
+	})
+
 	it('keeps a code span backticked', () => {
 		expect(extractCellText([{ element: 'code', value: 'Widget' }])).toBe('`Widget`')
 	})

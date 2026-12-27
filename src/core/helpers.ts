@@ -38,6 +38,7 @@ import {
 	isHeadingNode,
 	isImageNode,
 	isLinkNode,
+	isStrikeNode,
 	isParagraphNode,
 	isTableNode,
 	renderMarkdown,
@@ -826,7 +827,8 @@ export function extractFenceImports(fence: string): readonly FenceImport[] {
  */
 export function isExternalLink(href: string): boolean {
 	if (href.startsWith('#')) return true
-	return EXTERNAL_SCHEMES.some((scheme) => href.startsWith(scheme))
+	const address = href.toLowerCase()
+	return EXTERNAL_SCHEMES.some((scheme) => address.startsWith(scheme))
 }
 
 /**
@@ -886,7 +888,7 @@ export function resolveLink(file: string, target: string): string {
 
 /**
  * Finds the first code-span value by descending an inline node list, following
- * into `emphasis` / `link` / `image` children — the extraction rule behind a
+ * into `emphasis` / `strike` / `link` / `image` children — the extraction rule behind a
  * Surface or Methods table row's first-column identifier.
  *
  * @param nodes - The inline nodes to search
@@ -900,7 +902,7 @@ export function resolveLink(file: string, target: string): string {
 export function findFirstCode(nodes: readonly InlineNode[]): string | undefined {
 	for (const node of nodes) {
 		if (isCodeSpanNode(node)) return node.value
-		if (isEmphasisNode(node) || isLinkNode(node) || isImageNode(node)) {
+		if (isEmphasisNode(node) || isStrikeNode(node) || isLinkNode(node) || isImageNode(node)) {
 			const value = findFirstCode(node.children)
 			if (value !== undefined) return value
 		}
@@ -951,7 +953,7 @@ export function normalizeIdentifier(code: string): string {
 /**
  * Extracts compared inline content — the text of a table cell or candidate entity heading
  * flattened with every code span kept as a code span, so `` `Widget` `` reads the same wherever
- * the parity reader compares it. Emphasis drops to its text, a link drops to its text, an image
+ * the parity reader compares it. Emphasis and struck text drop to their text, a link drops to its text, an image
  * drops to its alternative text, and the markdown parser has already unescaped `\|`.
  *
  * @param cell - The inline nodes to flatten
@@ -966,7 +968,7 @@ export function extractCellText(cell: readonly InlineNode[]): string {
 	return Iterator.from(cell)
 		.map((node) => {
 			if (isCodeSpanNode(node)) return `\`${node.value}\``
-			if (isEmphasisNode(node) || isLinkNode(node) || isImageNode(node)) {
+			if (isEmphasisNode(node) || isStrikeNode(node) || isLinkNode(node) || isImageNode(node)) {
 				return extractCellText(node.children)
 			}
 			return flattenText(node)
@@ -2144,7 +2146,7 @@ export function extractLinks(document: MarkdownDocument): readonly string[] {
 
 /**
  * Extracts the relative test links declared under `## Tests` — every link href found
- * within that section only.
+ * within that section only, without an external one ({@link isExternalLink}).
  *
  * @param document - The parsed guide document
  * @returns The `## Tests` section's link hrefs, in walk order
@@ -2158,7 +2160,7 @@ export function extractTests(document: MarkdownDocument): readonly string[] {
 	const links: string[] = []
 	for (const block of selectSectionBlocks(document, TESTS)) {
 		for (const node of walkMarkdownNodes(block)) {
-			if (isLinkNode(node)) links.push(node.href)
+			if (isLinkNode(node) && !isExternalLink(node.href)) links.push(node.href)
 		}
 	}
 	return links
@@ -2218,12 +2220,14 @@ export function extractManifest(
 			const concept = flattenText({ element: 'paragraph', children: conceptCell }).trim()
 			if (isEmptyString(concept)) continue
 
-			const specHref = extractCellLinks(specCell)[0]
-			const testsHref = extractCellLinks(testsCell)[0]
+			const specHref = extractCellLinks(specCell).find((href) => !isExternalLink(href))
+			const testsHref = extractCellLinks(testsCell).find((href) => !isExternalLink(href))
 			if (specHref === undefined || testsHref === undefined) continue
 
 			const sourceHrefs = normalizeDirectories(
-				extractCellLinks(sourceCell).map((href) => resolvePath(directory, href)),
+				extractCellLinks(sourceCell)
+					.filter((href) => !isExternalLink(href))
+					.map((href) => resolvePath(directory, href)),
 			)
 			if (!isNonEmptyArray<string>(sourceHrefs)) continue
 			const [firstSource] = sourceHrefs
