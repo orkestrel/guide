@@ -109,6 +109,9 @@ export function extractSourceLines(source: string): readonly SourceLine[] {
 	const tokens: Array<{ readonly code: string; readonly jsdoc?: string }> = []
 	const identifier = /#?[$_\p{ID_Start}][$_\u200C\u200D\p{ID_Continue}]*/uy
 	const numeric = /[A-Za-z0-9_$.]+/y
+	// Comment text is read in runs, because one token for each character costs more than the scan.
+	const lined = /[^\r\n]+/y
+	const blocked = /[^*\r\n]+/y
 	const final = source.split('').reduce<SourceProjection>(
 		(state, character, offset) => {
 			if (offset < state.offset) return state
@@ -163,23 +166,21 @@ export function extractSourceLines(source: string): readonly SourceLine[] {
 				}
 			}
 			if (state.mode === 'line' || state.mode === 'templateLine') {
-				tokens.push({ code: ' ' })
-				return state
+				lined.lastIndex = offset
+				const { length } = lined.exec(source)?.[0] ?? character
+				tokens.push({ code: ' '.repeat(length) })
+				return { ...state, offset: offset + length }
 			}
 			if (state.mode === 'block' || state.mode === 'templateBlock') {
 				const closes = character === '*' && next === '/'
-				tokens.push({
-					code: closes ? '  ' : ' ',
-					...(state.jsdoc ? { jsdoc: closes ? '*/' : character } : {}),
-				})
-				return closes
-					? {
-							...state,
-							offset: offset + 2,
-							jsdoc: false,
-							mode: state.block ? 'templateCode' : 'code',
-						}
-					: state
+				blocked.lastIndex = offset
+				const text = closes ? '*/' : (blocked.exec(source)?.[0] ?? character)
+				tokens.push({ code: ' '.repeat(text.length), ...(state.jsdoc ? { jsdoc: text } : {}) })
+				return {
+					...state,
+					offset: offset + text.length,
+					...(closes ? { jsdoc: false, mode: state.block ? 'templateCode' : 'code' } : {}),
+				}
 			}
 			if (
 				state.mode === 'single' ||
