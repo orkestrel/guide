@@ -1,6 +1,6 @@
 import type { DistributionStage } from './setupDistribution.js'
 import { createScratch } from '@orkestrel/test/server'
-import { readdirSync, readFileSync, utimesSync } from 'node:fs'
+import { existsSync, readFileSync, utimesSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -140,9 +140,9 @@ process.exit(7)
 		const result = runNativeGuide(`throw new Error('carrier source failed')\n`)
 		expect(result.status).toBe(1)
 		expect(result.stderr).toContain('carrier source failed')
-		expect(
-			readdirSync(join(GUIDE_ROOT, 'tests')).filter((name) => name.startsWith('.guide-command-')),
-		).toEqual([])
+		const carrier = /\.guide-command-[0-9a-f-]+\.ts/u.exec(result.stderr)?.[0]
+		expect(carrier).toBeDefined()
+		expect(existsSync(join(GUIDE_ROOT, 'tests', carrier ?? ''))).toBe(false)
 	})
 })
 
